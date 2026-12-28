@@ -1,4 +1,4 @@
-# Выпуск: git tag v5.0.0 && git push origin v5.0.0. Номер должен совпасть с AssemblyVersion в src/App/App.cs.
+# Выпуск: отправьте тег v5.0.0 или создайте выпуск с ним на странице Releases. Номер должен совпасть с AssemblyVersion в src/App/App.cs.
 name: release
 on:
   push:
@@ -28,4 +28,8 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/out/BlazeButtons.zip" --title "Blaze Buttons ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag
+        run: |
+          # Выпуск мог быть уже создан на сайте вместе с тегом: тогда только добавляем архив.
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --title "Blaze Buttons ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag
+          gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/out/BlazeButtons.zip" --clobber

@@ -66,7 +66,7 @@ sh test.sh путь/к/build/.NETFramework/v4.8
 - `tests`: проверки.
 - `catalog.json`: каталог модулей.
 
-Новый выпуск: поменяйте `AssemblyVersion` в `src/App/App.cs`, допишите `CHANGELOG.md` и отправьте тег, например `v5.1.0`. Остальное сделает GitHub Actions.
+Новый выпуск: поменяйте `AssemblyVersion` в `src/App/App.cs`, допишите `CHANGELOG.md` и создайте выпуск с тегом, например `v5.1.0`. Архив соберёт и приложит GitHub Actions, это занимает несколько минут.
 
 ## Лицензия
 
