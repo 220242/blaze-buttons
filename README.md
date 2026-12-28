@@ -4,6 +4,10 @@
 
 *A performance overlay with modules for Windows 11 handhelds and PCs: macros, FPS benchmarks, quick menu, extra buttons and power limits. The interface and docs are in Russian.*
 
+> **Всё на свой страх и риск.** Программа распространяется как есть, без гарантий. Автор не отвечает за блокировку аккаунта античитом, сбои, потерю данных и поломку устройства. Что именно рискованно, написано в разделе [«Осторожно»](#осторожно).
+>
+> *Use at your own risk. No warranty: the author is not responsible for anti-cheat bans, crashes, data loss or hardware damage.*
+
 ![Оверлей](docs/screens/overlay.png)
 
 ## Что умеет
