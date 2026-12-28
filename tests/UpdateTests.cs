@@ -161,7 +161,7 @@ namespace BlazeButtons
                 ActionBook.Kinds.Clear();
                 MainForm w = new MainForm(old, false, false, false); w.Show();
                 foreach (string title in w.Titles.Split('|')) { w.ShowPage(title); for (int n = 0; n < 5; n++) { System.Windows.Forms.Application.DoEvents(); System.Threading.Thread.Sleep(60); } }
-                Check(w.Failed == "" && w.Titles.Split('|').Length == 11 && w.Buttons.Count == 7, "готовые модули работают: " + w.Titles + " " + w.Failed); w.Quit();
+                Check(w.Failed == "" && w.Titles.Split('|').Length == 4 + oc.Modules.Count && w.Buttons.Count == 7, "готовые модули работают: " + w.Titles + " " + w.Failed); w.Quit();
             }
 
             // Сторонние репозитории

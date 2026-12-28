@@ -7,12 +7,23 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y mono-complete xvfb unzip fonts-dejavu
+      - uses: actions/checkout@v4
+        with:
+          ref: modules
+          path: published
+      - run: sudo apt-get update && sudo apt-get install -y mono-complete xvfb unzip zip fonts-dejavu
       - name: Reference assemblies
         run: |
           curl -fsSL -o ref.zip https://www.nuget.org/api/v2/package/Microsoft.NETFramework.ReferenceAssemblies.net48/1.0.3
           unzip -q ref.zip -d "$RUNNER_TEMP/ref"
-      - run: sh test.sh "$RUNNER_TEMP/ref/build/.NETFramework/v4.8"
+      # Как при выпуске: программа с готовыми модулями. Иначе ошибка видна, только когда выпуск уже создан.
+      - name: Build with published modules
+        run: |
+          MODULES="$PWD/published" sh build.sh "$RUNNER_TEMP/ready/BlazeButtons" "$RUNNER_TEMP/ref/build/.NETFramework/v4.8"
+          cp -r docs README.md CHANGELOG.md THIRD-PARTY.md "$RUNNER_TEMP/ready/BlazeButtons/"
+          cp LICENSE "$RUNNER_TEMP/ready/BlazeButtons/LICENSE.txt"
+          cd "$RUNNER_TEMP/ready" && zip -qr BlazeButtons.zip BlazeButtons
+      - run: BLAZE_ZIP="$RUNNER_TEMP/ready/BlazeButtons.zip" sh test.sh "$RUNNER_TEMP/ref/build/.NETFramework/v4.8"
       - run: sh build.sh "$RUNNER_TEMP/BlazeButtons" "$RUNNER_TEMP/ref/build/.NETFramework/v4.8"
       - run: cp -r docs README.md CHANGELOG.md THIRD-PARTY.md "$RUNNER_TEMP/BlazeButtons/"
       - run: cp LICENSE "$RUNNER_TEMP/BlazeButtons/LICENSE.txt"

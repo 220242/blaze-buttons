@@ -88,7 +88,7 @@ namespace BlazeButtons
     class ModuleLoader
     {
         // Порядок запуска и страниц своих модулей: «Игра» пользуется «Мощностью», «Меню» обоими.
-        static readonly string[] Order = { "Buttons", "Macros", "Bench", "Power", "Game", "Amd", "Menu", "Modes" };
+        static readonly string[] Order = { "Buttons", "Macros", "Bench", "Power", "Game", "Amd", "Battery", "Menu", "Modes" };
         public readonly List<ModuleFile> Files = new List<ModuleFile>();
         readonly List<ModuleChoice> choices;
         readonly string folder;
