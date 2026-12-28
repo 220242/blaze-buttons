@@ -214,13 +214,15 @@ namespace BlazeButtons
             if (v <= now) throw new UserException("в архиве версия " + v + ", а уже стоит " + now);
             string old = Path.Combine(Path.Combine(home, "data"), "previous");
             if (Directory.Exists(old)) Directory.Delete(old, true);
+            List<CatalogItem> own = ModuleLoader.OwnItems();
             List<string[]> done = new List<string[]>();   // место, куда убрали прежний файл или null
             try
             {
                 foreach (KeyValuePair<string, byte[]> f in files)
                 {
                     string to = f.Key == "BlazeButtons.exe" ? exe : Path.Combine(home, f.Key.Replace('/', Path.DirectorySeparatorChar));
-                    if (f.Key.StartsWith("modules/", StringComparison.OrdinalIgnoreCase) && !File.Exists(to)) continue;   // модуль удалили или не ставили, обновление его не навязывает
+                    // Модуль, который эта версия знает, но его здесь нет, удалил человек. Незнакомый появился в новой версии, его ставим.
+                    if (!File.Exists(to) && own.Exists(delegate(CatalogItem i) { return string.Equals("modules/" + i.file, f.Key, StringComparison.OrdinalIgnoreCase); })) continue;
                     string back = null;
                     if (File.Exists(to))
                     {

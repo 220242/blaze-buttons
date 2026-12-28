@@ -44,7 +44,7 @@ namespace BlazeButtons
             Directory.CreateDirectory(Path.Combine(home, "modules"));
             File.WriteAllText(exe, "старая"); File.WriteAllText(Path.Combine(home, "modules/Macros.dll"), "старый модуль"); File.WriteAllText(Path.Combine(home, "modules/Other.dll"), "чужой"); File.WriteAllText(Path.Combine(home, "config.json"), "мои настройки");
             byte[] app = File.ReadAllBytes(Path.Combine(here, "BlazeButtons.exe")), mod = File.ReadAllBytes(Path.Combine(here, "modules/Macros.dll"));
-            byte[] zip = Zip("BlazeButtons/", new byte[0], "BlazeButtons/BlazeButtons.exe", app, "BlazeButtons/modules/Macros.dll", mod, "BlazeButtons/docs/screens/a.png", mod, "BlazeButtons/README.md", mod, "BlazeButtons/modules/Power.dll", mod);
+            byte[] zip = Zip("BlazeButtons/", new byte[0], "BlazeButtons/BlazeButtons.exe", app, "BlazeButtons/modules/Macros.dll", mod, "BlazeButtons/docs/screens/a.png", mod, "BlazeButtons/README.md", mod, "BlazeButtons/modules/Power.dll", mod, "BlazeButtons/modules/Newest.dll", mod);
             string digest = "sha256:" + ModuleLoader.HashOf(zip), tag = "v5.1", files = "[{\"name\":\"other.txt\"},{\"name\":\"BlazeButtons.zip\",\"digest\":\"DIGEST\",\"browser_download_url\":\"https://github.com/x/y/BlazeButtons.zip\"}]";
             Dictionary<string, byte[]> web = new Dictionary<string, byte[]>();
             Updates.Get = delegate(string url, int most) { byte[] b; if (!web.TryGetValue(url, out b)) throw new UserException("нет связи"); return b; };
@@ -64,7 +64,7 @@ namespace BlazeButtons
             Check(Updates.Install(home, exe, new Version(4, 9, 0)) == Updates.Current, "установка");
             Check(File.ReadAllBytes(exe).Length == app.Length && File.ReadAllBytes(Path.Combine(home, "modules/Macros.dll")).Length == mod.Length && File.ReadAllText(Path.Combine(home, "modules/Other.dll")) == "чужой" && File.ReadAllText(Path.Combine(home, "config.json")) == "мои настройки"
                 && File.ReadAllText(Path.Combine(home, "data/previous/BlazeButtons.exe")) == "старая" && File.ReadAllText(Path.Combine(home, "data/previous/modules/Macros.dll")) == "старый модуль" && !File.Exists(Updates.Ready(home)), "новые файлы на месте, прежние сохранены, чужое не тронуто");
-            Check(!File.Exists(Path.Combine(home, "modules/Power.dll")), "обновление не возвращает удалённый модуль");
+            Check(!File.Exists(Path.Combine(home, "modules/Power.dll")) && File.Exists(Path.Combine(home, "modules/Newest.dll")), "обновление не возвращает удалённый модуль, но ставит новый");
             Updates.Fetch(r, home); Check(Why(delegate { Updates.Install(home, exe, Updates.Current); }).Contains("уже стоит") && !File.Exists(Updates.Ready(home)), "ту же версию не ставим");
             Updates.Fetch(r, home); File.WriteAllBytes(Updates.Ready(home), mod); Check(Why(delegate { Updates.Install(home, exe, new Version(1, 0, 0)); }).Contains("изменился"), "архив подменили на диске");
             // Место занято папкой: установка срывается посередине и всё возвращает.
