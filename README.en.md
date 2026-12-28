@@ -37,8 +37,8 @@ Every module is installed and removed separately on the Modules page. It works l
 
 ## Installation
 
-1. Download the archive from [Releases](https://github.com/220242/blaze-buttons/releases/latest) and unpack it into an ordinary folder, for example Documents. Keep the `modules` folder next to `BlazeButtons.exe`. If you don't need every module, take only `BlazeButtons.exe` and download the ones you want in the app.
-2. Run `BlazeButtons.exe`. The language follows Windows; the button on the Settings page switches it.
+1. Download the archive from [Releases](https://github.com/220242/blaze-buttons/releases/latest) and unpack it into an ordinary folder, for example Documents. The archive holds only the app, without modules.
+2. Run `BlazeButtons.exe`. The language follows Windows; the button on the Settings page switches it. The Modules page opens first: select the ones you need, press Download, then Apply. Without internet, take the `.dll` files from the release page and put them in a `modules` folder next to the app.
 3. Run the app as administrator for FPS in the overlay, Power and Auto power.
 4. The Power module needs the [PawnIO](https://pawnio.eu/) driver.
 

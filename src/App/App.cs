@@ -11,8 +11,8 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Blaze Buttons")]
-[assembly: AssemblyVersion("5.5.0.0")]
-[assembly: AssemblyFileVersion("5.5.0.0")]
+[assembly: AssemblyVersion("5.5.1.0")]
+[assembly: AssemblyFileVersion("5.5.1.0")]
 
 namespace BlazeButtons
 {
@@ -182,6 +182,7 @@ namespace BlazeButtons
             loader.Start(delegate(ModuleFile f) { return new ModuleHost(this, f, dir); });
             foreach (object o in Services) if (o is IPower) monitor.Power = (IPower)o;
             modules.Fresh();
+            if (fresh && loader.Files.Count == 0) ShowPage(modules.Title);   // модулей в архиве нет, их выбирают здесь
             ButtonsChanged();
             if (checking) return;
             if (live)
@@ -198,6 +199,7 @@ namespace BlazeButtons
 
         // Для проверок.
         internal string Titles { get { return string.Join("|", pages.ConvertAll(delegate(Page p) { return p.Title; }).ToArray()); } }
+        internal string Opened { get { return pages[page].Title; } }
         internal string Failed { get { return string.Join("|", loader.Files.FindAll(delegate(ModuleFile f) { return f.Problem != ""; }).ConvertAll(delegate(ModuleFile f) { return f.File + ": " + f.Problem; }).ToArray()); } }
         internal void Quit() { exiting = true; Close(); }
 

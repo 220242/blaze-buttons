@@ -23,8 +23,8 @@ jobs:
           MODULES="$PWD/published" sh build.sh "$RUNNER_TEMP/ready/BlazeButtons" "$RUNNER_TEMP/ref/build/.NETFramework/v4.8"
           cp -r docs README.md CHANGELOG.md THIRD-PARTY.md "$RUNNER_TEMP/ready/BlazeButtons/"
           cp LICENSE "$RUNNER_TEMP/ready/BlazeButtons/LICENSE.txt"
-          cd "$RUNNER_TEMP/ready" && zip -qr BlazeButtons.zip BlazeButtons
-      - run: BLAZE_ZIP="$RUNNER_TEMP/ready/BlazeButtons.zip" sh test.sh "$RUNNER_TEMP/ref/build/.NETFramework/v4.8"
+          cd "$RUNNER_TEMP/ready" && zip -qr BlazeButtons.zip BlazeButtons -x 'BlazeButtons/modules/*'
+      - run: BLAZE_ZIP="$RUNNER_TEMP/ready/BlazeButtons.zip" BLAZE_MODULES="$RUNNER_TEMP/ready/BlazeButtons/modules" sh test.sh "$RUNNER_TEMP/ref/build/.NETFramework/v4.8"
       - run: sh build.sh "$RUNNER_TEMP/BlazeButtons" "$RUNNER_TEMP/ref/build/.NETFramework/v4.8"
       - run: cp -r docs README.md CHANGELOG.md THIRD-PARTY.md "$RUNNER_TEMP/BlazeButtons/"
       - run: cp LICENSE "$RUNNER_TEMP/BlazeButtons/LICENSE.txt"
