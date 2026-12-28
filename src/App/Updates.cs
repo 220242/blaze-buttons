@@ -64,6 +64,9 @@ namespace BlazeButtons
                 && Array.IndexOf(new string[] { "github.com", "api.github.com", "raw.githubusercontent.com" }, u.Host) >= 0;
         }
 
+        // Без этого .NET Framework соединяется по старым SSL 3 и TLS 1.0, а GitHub их не принимает.
+        static Updates() { ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; }
+
         static byte[] Download(string url, int most)
         {
             if (!Trusted(url)) throw new UserException("адрес не на GitHub");
@@ -86,6 +89,7 @@ namespace BlazeButtons
                 HttpWebResponse a = e.Response as HttpWebResponse;
                 int code = a == null ? 0 : (int)a.StatusCode;
                 if (a != null) a.Close();
+                Log.Write("ОШИБКА", "Сеть: " + e.Status + ", " + e.Message + (e.InnerException == null ? "" : " (" + e.InnerException.Message + ")"));
                 throw new UserException(code == 404 ? "на GitHub пока ничего не выложено" : code == 403 || code == 429 ? "GitHub просит подождать, попробуйте через час" : code > 0 ? "GitHub ответил ошибкой " + code : "нет связи с GitHub");
             }
         }

@@ -38,6 +38,8 @@ namespace BlazeButtons
             Check(new Version(5, 10, 0) > new Version(5, 9, 9), "5.10 новее 5.9");
             Check(Updates.Trusted("https://github.com/a/b") && !Updates.Trusted("http://github.com/a") && !Updates.Trusted("https://github.com.evil.ru/a") && !Updates.Trusted("https://github.com@evil.ru/a") && !Updates.Trusted("https://github.com:444/a") && !Updates.Trusted(null) && !Updates.Trusted("file:///c:/a"), "только GitHub");
 
+            Check(System.Net.ServicePointManager.SecurityProtocol == System.Net.SecurityProtocolType.Tls12, "GitHub принимает только новый TLS");
+
             string here = AppDomain.CurrentDomain.BaseDirectory, home = Path.Combine(Path.GetTempPath(), "bb-up-" + Guid.NewGuid()), exe = Path.Combine(home, "Мой Blaze.exe");
             Directory.CreateDirectory(Path.Combine(home, "modules"));
             File.WriteAllText(exe, "старая"); File.WriteAllText(Path.Combine(home, "modules/Macros.dll"), "старый модуль"); File.WriteAllText(Path.Combine(home, "modules/Other.dll"), "чужой"); File.WriteAllText(Path.Combine(home, "config.json"), "мои настройки");
