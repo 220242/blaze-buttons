@@ -175,6 +175,27 @@
       "sha256": "11df8185b1ccb2e395fb5b1f1037b4a13cb62af5fcc95dfcfe5b90fc8c4db8b6",
       "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Power/5.2.1/Power.dll",
       "page": "https://github.com/220242/blaze-buttons/blob/main/src/Modules/Power/CHANGELOG.md"
+    },
+    {
+      "en": {
+        "Режимы, вентиляторы, предел заряда, Turbo Boost, подсветка и кнопки ROG. Сделан для G531GT. Античит: модуль обращается к драйверу ASUS и управляет подсветкой, с античитами он не проверялся, а из-за некоторых программ подсветки игроков блокировали": "Modes, fans, charge limit, Turbo Boost, lighting and ROG keys. Made for the G531GT. Anti-cheat: the module talks to the ASUS driver and controls the lighting; it has not been tested with anti-cheats, and players have been banned because of some lighting apps",
+        "Режимы, вентиляторы, предел заряда, Turbo Boost, подсветка и кнопки ROG. Сделан для G531GT": "Modes, fans, charge limit, Turbo Boost, lighting and ROG keys. Made for the G531GT",
+        "модуль обращается к драйверу ASUS и управляет подсветкой, с античитами он не проверялся, а из-за некоторых программ подсветки игроков блокировали": "the module talks to the ASUS driver and controls the lighting; it has not been tested with anti-cheats, and players have been banned because of some lighting apps",
+        "Первая версия: режимы Тихий, Баланс и Турбо, пределы вентиляторов, предел заряда, Turbo Boost, подсветка и кнопки ROG Strix G531GT.": "First version: Quiet, Balanced and Turbo modes, fan limits, charge limit, Turbo Boost, lighting and the keys of the ROG Strix G531GT.",
+        "При первом запуске переносит настройки из G-Helper.": "On the first start it brings over the settings from G-Helper."
+      },
+      "file": "Rog.dll",
+      "name": "ROG Strix",
+      "about": "Режимы, вентиляторы, предел заряда, Turbo Boost, подсветка и кнопки ROG. Сделан для G531GT. Античит: модуль обращается к драйверу ASUS и управляет подсветкой, с античитами он не проверялся, а из-за некоторых программ подсветки игроков блокировали",
+      "author": "Blaze Buttons",
+      "device": "ROG Strix",
+      "version": "1.0.0",
+      "source": "779291928ed694ba90c6d8d9d66cda84491b7aca8e5ffd6851d5b26da766cf9f",
+      "changes": "- Первая версия: режимы Тихий, Баланс и Турбо, пределы вентиляторов, предел заряда, Turbo Boost, подсветка и кнопки ROG Strix G531GT.\n- При первом запуске переносит настройки из G-Helper.",
+      "api": 5,
+      "sha256": "ff33538d49a699513ca96ee5b46e83aeb9e24edcce1b00c6dbe0e6e0c0b69842",
+      "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Rog/1.0.0/Rog.dll",
+      "page": "https://github.com/220242/blaze-buttons/blob/main/src/Modules/Rog/CHANGELOG.md"
     }
   ]
 }
