@@ -11,3 +11,4 @@ config.json
 config-before-*.json
 runs.json
 device-info.txt
+__pycache__/
