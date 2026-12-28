@@ -171,11 +171,17 @@ namespace BlazeButtons.Rog
         }
 
         // Возвращает, что нужно будет вернуть потом. null: Windows не трогали.
+        const int BoostOn = 2;   // обычное значение Windows
+
         int[] Boost(bool off, int[] was)
         {
             if (!off)
             {
-                if (was != null) laptop.SetBoost(was[0], was[1]);
+                // G-Helper выключает Turbo Boost в одном режиме и не возвращает в других. Здесь переключатель всегда говорит правду.
+                int[] real = laptop.Boost(), want = was ?? real;
+                if (want == null) return null;
+                int ac = want[0] == 0 ? BoostOn : want[0], dc = want[1] == 0 ? BoostOn : want[1];
+                if (real == null || real[0] != ac || real[1] != dc) laptop.SetBoost(ac, dc);
                 return null;
             }
             int[] now = laptop.Boost();

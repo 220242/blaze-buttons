@@ -130,6 +130,8 @@ namespace BlazeButtons
             Check(m.Hot && pc.Take() == "10022=2B-FF 10023=38-FF", "при перегреве верхний предел снят один раз");
             pc.Raw[Bios.CpuTemp] = 0x1003F; m.SetMode(1, false); settle(); Check(!m.Hot && pc.Take().Contains("10022=2B-E5"), "со сменой режима предел возвращается");
 
+            pc.Now = new int[] { 0, 0 }; m.SetMode(1, false); settle(); Check(pc.Now[0] == 2 && pc.Now[1] == 2, "Turbo Boost, оставленный выключенным другой программой, включён"); pc.Take();
+
             // Питание, сон, заряд.
             m.Settings.OnMains = 1; m.Settings.OnBattery = 2; ac = false; pass(1);
             Check(pc.Take().StartsWith("20075=02") && m.Settings.Mode == 2, "от батареи тихий");
