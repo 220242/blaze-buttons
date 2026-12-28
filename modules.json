@@ -15,6 +15,20 @@
       "page": "https://github.com/220242/blaze-buttons/blob/main/src/Modules/Amd/CHANGELOG.md"
     },
     {
+      "file": "Battery.dll",
+      "name": "Батарея",
+      "about": "Кривая заряда с историей, износ, расход по играм и во сне, время до нужного процента, предупреждение о слабой зарядке",
+      "author": "Blaze Buttons",
+      "device": "",
+      "version": "1.0.0",
+      "source": "a59ea540ceac50b6107eb07af34333a1fb6c9de689030f178c38bdc31d93594f",
+      "changes": "- Кривая заряда с историей за 6 часов, сутки, неделю и месяц. Прошлые дни берутся из отчёта Windows.\n- График износа по истории Windows.\n- Расход по играм: ватты, проценты в час и на сколько хватит полной батареи.\n- Время до полного заряда или до выбранного процента, тот же срок можно вывести в оверлей.\n- Сколько заряда уходит во сне.\n- Предупреждение, если консоль разряжается даже от сети.",
+      "api": 4,
+      "sha256": "7419619d8a6e2e4767d57e43c430b824f8f5b09c9207f7920712f137a6c6f160",
+      "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Battery/1.0.0/Battery.dll",
+      "page": "https://github.com/220242/blaze-buttons/blob/main/src/Modules/Battery/CHANGELOG.md"
+    },
+    {
       "file": "Bench.dll",
       "name": "Замеры FPS",
       "about": "Замер на минуту одной кнопкой и таблица прогонов: FPS, худшие 1%, ватты",
