@@ -159,6 +159,7 @@ namespace BlazeButtons
                     if (file.Key.StartsWith("modules/")) { File.WriteAllBytes(Path.Combine(old, file.Key), file.Value); oc.Modules.Add(new ModuleChoice { File = file.Key.Substring(8), On = true, Hash = ModuleLoader.HashOf(file.Value) }); }
                 oc.Save(Path.Combine(old, "config.json"));
                 ActionBook.Kinds.Clear();
+                Metric.All = Array.FindAll(Metric.All, delegate(Metric x) { return x.Id.IndexOf('.') < 0; });   // показатели модулей прежнего окна
                 MainForm w = new MainForm(old, false, false, false); w.Show();
                 foreach (string title in w.Titles.Split('|')) { w.ShowPage(title); for (int n = 0; n < 5; n++) { System.Windows.Forms.Application.DoEvents(); System.Threading.Thread.Sleep(60); } }
                 Check(w.Failed == "" && w.Titles.Split('|').Length == 4 + oc.Modules.Count && w.Buttons.Count == 7, "готовые модули работают: " + w.Titles + " " + w.Failed); w.Quit();
