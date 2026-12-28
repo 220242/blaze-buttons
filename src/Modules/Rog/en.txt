@@ -1,0 +1,105 @@
+нужна Windows	Windows is required
+драйвер ASUS System Control Interface не найден, код 	the ASUS System Control Interface driver was not found, code 
+клавиатура с подсветкой не найдена	no keyboard with lighting found
+клавиатура не приняла команду, код 	the keyboard did not accept the command, code 
+Режимы, вентиляторы, предел заряда, Turbo Boost, подсветка и кнопки ROG. Сделан для G531GT. Античит: модуль обращается к драйверу ASUS и управляет подсветкой, с античитами он не проверялся, а из-за некоторых программ подсветки игроков блокировали	Modes, fans, charge limit, Turbo Boost, lighting and ROG keys. Made for the G531GT. Anti-cheat: the module talks to the ASUS driver and controls the lighting; it has not been tested with anti-cheats, and players have been banned because of some lighting apps
+Спрашиваю BIOS…	Asking the BIOS…
+Настройки перенесены из G-Helper.	Settings were brought over from G-Helper.
+Вентилятор процессора	CPU fan
+об/мин	rpm
+Вентилятор видеокарты	GPU fan
+Процессор по датчику ASUS	CPU by the ASUS sensor
+Не работает: 	Not working: 
+BIOS этого ноутбука не знает команду режимов	the BIOS of this laptop does not know the mode command
+режим Windows: 	Windows mode: 
+BIOS не принял режим	The BIOS did not accept the mode
+BIOS не принял пределы вентиляторов	The BIOS did not accept the fan limits
+Не вышло: 	Failed: 
+Windows не отдала настройку	Windows did not return the setting
+BIOS не принял предел заряда	The BIOS did not accept the charge limit
+Заряд до 	Charge up to 
+Подсветка: 	Lighting: 
+выключена	off
+ из 3	 of 3
+Кнопка ROG	ROG key
+Кнопка микрофона	Microphone key
+Ноутбук: следующий режим	Laptop: next mode
+Ноутбук: 	Laptop: 
+Подсветка: ярче	Lighting: brighter
+Подсветка: темнее	Lighting: dimmer
+Подсветка: другой эффект	Lighting: another effect
+Один раз зарядить до 100%	Charge to 100% once
+Турбо	Turbo
+Тихий	Quiet
+До 100%	To 100%
+Сначала включите предел заряда на странице «ROG Strix»	First turn on the charge limit on the ROG Strix page
+НОУТБУК	LAPTOP
+Процессор горячий: предел вентиляторов снят	The CPU is hot: fan limit removed
+включён	on
+BIOS не принял	BIOS refused
+Свой	Custom
+не менять	do not change
+Баланс	Balanced
+медленно	slow
+обычно	normal
+быстро	fast
+меньше шума и нагрева	less noise and heat
+на каждый день	for every day
+для игр, от сети	for games, plugged in
+Питание	Power
+Вентиляторы	Fans
+Подсветка	Lighting
+Кнопки	Keys
+Режим питания Windows	Windows power mode
+переключать вместе с режимом	switch together with the mode
+Без Turbo Boost	No Turbo Boost
+Предел заряда	Charge limit
+батарея медленнее изнашивается	the battery wears more slowly
+Один раз до 100%	To 100% once
+потом предел вернётся сам	then the limit comes back by itself
+Свои пределы оборотов	My own speed limits
+Управлять подсветкой	Control the lighting
+выключите, если светом управляет другая программа	turn off if another app controls the light
+Полоса под корпусом	Light bar under the body
+горит вместе с клавиатурой	lit together with the keyboard
+Светить во сне	Light during sleep
+и после выключения	and after shutdown
+Свою кривую по температуре BIOS этой модели не принимает, только нижний и верхний предел. Внутри них оборотами управляет он сам. Если процессор держится у 96°C, верхний предел снимется до смены режима.	The BIOS of this model does not accept a custom temperature curve, only a lower and an upper limit. Between them it controls the speed itself. If the CPU stays at 96°C, the upper limit is removed until the mode changes.
+Заряжать до	Charge to
+Процессор, не ниже	CPU, at least
+Процессор, не выше	CPU, at most
+Видеокарта, не ниже	GPU, at least
+Видеокарта, не выше	GPU, at most
+Яркость	Brightness
+из 3	of 3
+Эффект	Effect
+Скорость	Speed
+Цвет, например FF8000	Color, for example FF8000
+Нужны шесть знаков: 0–9 и A–F	Six characters are needed: 0–9 and A–F
+Armoury Crate может ответить на эту кнопку тоже.	Armoury Crate may also respond to this key.
+Кнопками управляет другой модуль. Чтобы настроить их здесь, выключите его на странице «Модули».	Another module controls the keys. To set them up here, turn it off on the Modules page.
+Коснитесь строки, чтобы сменить действие. Если кнопка не срабатывает, откройте её и запишите сигнал. Яркость подсветки на Fn + F2 и Fn + F3 работает сама.	Tap a row to change the action. If a key does not work, open it and record its signal. Lighting brightness on Fn + F2 and Fn + F3 works by itself.
+Режим при подключении к сети	Mode when plugged in
+Режим при работе от батареи	Mode on battery
+От сети: 	Plugged in: 
+От батареи: 	On battery: 
+сначала выберите режим	choose a mode first
+холоднее, но медленнее. Для режима: 	cooler, but slower. For the mode: 
+BIOS их не поддерживает	the BIOS does not support them
+для режима: 	for the mode: 
+Эффект: 	Effect: 
+Скорость: 	Speed: 
+Процессор 	CPU 
+Обороты 	Fans 
+Процессор перегревался, верхний предел вентиляторов снят до смены режима.	The CPU was overheating, the upper fan limit is removed until the mode changes.
+Работает 	Running: 
+: настройки будут перебивать друг друга.	. The settings will override each other.
+Выберите режим. Пока он не выбран, модуль ничего не меняет.	Choose a mode. Until you do, the module changes nothing.
+BIOS отвечает.	The BIOS responds.
+Один цвет	Solid color
+Дыхание	Breathing
+Смена цветов	Color cycle
+Радуга	Rainbow
+Мигание	Flashing
+Первая версия: режимы Тихий, Баланс и Турбо, пределы вентиляторов, предел заряда, Turbo Boost, подсветка и кнопки ROG Strix G531GT.	First version: Quiet, Balanced and Turbo modes, fan limits, charge limit, Turbo Boost, lighting and the keys of the ROG Strix G531GT.
+При первом запуске переносит настройки из G-Helper.	On the first start it brings over the settings from G-Helper.
