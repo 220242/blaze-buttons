@@ -26,15 +26,15 @@ jobs:
           MODULES="$PWD/published" sh build.sh "$RUNNER_TEMP/out/BlazeButtons" "$RUNNER_TEMP/ref/build/.NETFramework/v4.8"
           cp -r docs README.md CHANGELOG.md THIRD-PARTY.md "$RUNNER_TEMP/out/BlazeButtons/"
           cp LICENSE "$RUNNER_TEMP/out/BlazeButtons/LICENSE.txt"
-          cd "$RUNNER_TEMP/out" && zip -qr BlazeButtons.zip BlazeButtons
+          cd "$RUNNER_TEMP/out" && zip -qr BlazeButtons.zip BlazeButtons -x 'BlazeButtons/modules/*'
       - name: Test
-        run: BLAZE_ZIP="$RUNNER_TEMP/out/BlazeButtons.zip" sh test.sh "$RUNNER_TEMP/ref/build/.NETFramework/v4.8"
+        run: BLAZE_ZIP="$RUNNER_TEMP/out/BlazeButtons.zip" BLAZE_MODULES="$RUNNER_TEMP/out/BlazeButtons/modules" sh test.sh "$RUNNER_TEMP/ref/build/.NETFramework/v4.8"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Выпуск мог быть уже создан на сайте вместе с тегом: тогда только добавляем файлы.
-          # Модули лежат и в архиве, и отдельно: это готовые файлы из ветки modules, заново они не собираются.
+          # В архиве только программа: модули человек выбирает сам. Отдельно лежат готовые файлы из ветки modules, для тех, кто ставит их вручную.
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
             gh release create "$GITHUB_REF_NAME" --title "Blaze Buttons ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag
           gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/out/BlazeButtons.zip" "$RUNNER_TEMP"/out/BlazeButtons/modules/*.dll --clobber

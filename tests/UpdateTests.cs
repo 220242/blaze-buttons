@@ -83,7 +83,8 @@ namespace BlazeButtons
                 try { Updates.Files(torn); } catch (UserException) { } catch (Exception e) { Check(false, "повреждённый архив " + i + ": " + e); break; }
             }
             string real = Environment.GetEnvironmentVariable("BLAZE_ZIP");   // настоящий архив выпуска, если он уже собран
-            if (!string.IsNullOrEmpty(real)) { Dictionary<string, byte[]> got = Updates.Files(File.ReadAllBytes(real)); Check(got.Count > 10 && got.ContainsKey("modules/Power.dll") && got.ContainsKey("docs/modules.md"), "архив выпуска читается"); }
+            string ready = Environment.GetEnvironmentVariable("BLAZE_MODULES");   // готовые модули из ветки modules
+            if (!string.IsNullOrEmpty(real)) { Dictionary<string, byte[]> got = Updates.Files(File.ReadAllBytes(real)); Check(got.ContainsKey("README.md") && got.ContainsKey("docs/modules.md") && !new List<string>(got.Keys).Exists(delegate(string k) { return k.StartsWith("modules/"); }), "архив выпуска читается, модулей в нём нет"); }
 
             // Каталог
             string hash = ModuleLoader.HashOf(mod), item = "{\"file\":\"FILE\",\"name\":\"Т\",\"version\":\"VER\",\"api\":API,\"url\":\"https://github.com/m.dll\",\"sha256\":\"" + hash + "\"}";
@@ -150,13 +151,21 @@ namespace BlazeButtons
             Check(!Named(l, "Bench.dll").Own && !Named(l, "Bench.dll").Want && l.Can(later[0]) == "Обновить", "подменённый файл выключен");
             CatalogItem fake = later[0]; fake.Official = false; Check(l.Can(fake) == "Встроен", "сторонний каталог не займёт имя своего модуля");
 
-            // Готовые модули из архива выпуска, собранные раньше, работают с этой программой.
-            if (!string.IsNullOrEmpty(real))
+            // Первый запуск из архива: модулей нет, поэтому сразу открыта страница, где их выбирают.
+            string empty = Path.Combine(home, "empty"); Directory.CreateDirectory(empty);
+            MainForm first = new MainForm(empty, false, false, false); first.Show();
+            Check(first.Opened == "Модули" && first.Titles.Split('|').Length == 4, "первый запуск без модулей: " + first.Opened); first.Quit();
+            Config.Default().Save(Path.Combine(empty, "config.json"));
+            first = new MainForm(empty, false, false, false); first.Show();
+            Check(first.Opened != "Модули", "дальше программа открывается как обычно"); first.Quit();
+
+            // Готовые модули, собранные раньше, работают с этой программой.
+            if (!string.IsNullOrEmpty(ready))
             {
                 string old = Path.Combine(home, "old"); Directory.CreateDirectory(Path.Combine(old, "modules"));
                 Config oc = Config.Default();
-                foreach (KeyValuePair<string, byte[]> file in Updates.Files(File.ReadAllBytes(real)))
-                    if (file.Key.StartsWith("modules/")) { File.WriteAllBytes(Path.Combine(old, file.Key), file.Value); oc.Modules.Add(new ModuleChoice { File = file.Key.Substring(8), On = true, Hash = ModuleLoader.HashOf(file.Value) }); }
+                foreach (string file in Directory.GetFiles(ready, "*.dll")) { File.Copy(file, Path.Combine(old, "modules", Path.GetFileName(file))); oc.Modules.Add(new ModuleChoice { File = Path.GetFileName(file), On = true, Hash = ModuleLoader.HashOf(File.ReadAllBytes(file)) }); }
+                Check(oc.Modules.Count > 0, "готовые модули на месте");
                 oc.Save(Path.Combine(old, "config.json"));
                 ActionBook.Kinds.Clear();
                 Metric.All = Array.FindAll(Metric.All, delegate(Metric x) { return x.Id.IndexOf('.') < 0; });   // показатели модулей прежнего окна
