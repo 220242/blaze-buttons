@@ -105,6 +105,7 @@ namespace BlazeButtons
         public List<ModuleChoice> Modules { get; set; }
         public List<string> Known { get; set; }     // свои модули, о которых программа уже знает: по ним видно, какие появились в новой версии
         public List<string> Sources { get; set; }   // сторонние репозитории с модулями, «владелец/проект»
+        public List<string> Skipped { get; set; }   // версии модулей, от которых человек отказался: «файл версия»
         public OverlaySettings Overlay { get; set; }
         public MonitorSettings Monitor { get; set; }
         public int Updates { get; set; }       // номер из Updates.Modes
@@ -117,6 +118,7 @@ namespace BlazeButtons
             c.Buttons = new List<ButtonBinding>();
             c.Modules = new List<ModuleChoice>();
             c.Sources = new List<string>();
+            c.Skipped = new List<string>();
             c.Overlay = OverlaySettings.Default();
             c.Monitor = new MonitorSettings();
             c.LowBattery = 20;
@@ -131,6 +133,8 @@ namespace BlazeButtons
             if (Modules == null) Modules = new List<ModuleChoice>();
             Modules.RemoveAll(delegate(ModuleChoice m) { return m == null || string.IsNullOrEmpty(m.File); });
             if (Sources == null) Sources = new List<string>();
+            if (Skipped == null) Skipped = new List<string>();
+            Skipped.RemoveAll(delegate(string s) { return s == null; });
             Sources.RemoveAll(delegate(string r) { return BlazeButtons.Updates.RepoName(r) != r; });
             if (Monitor == null) Monitor = new MonitorSettings();
             Monitor.Repair();

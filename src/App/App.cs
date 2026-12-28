@@ -11,8 +11,8 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Blaze Buttons")]
-[assembly: AssemblyVersion("5.3.1.0")]
-[assembly: AssemblyFileVersion("5.3.1.0")]
+[assembly: AssemblyVersion("5.4.0.0")]
+[assembly: AssemblyFileVersion("5.4.0.0")]
 
 namespace BlazeButtons
 {
@@ -84,7 +84,8 @@ namespace BlazeButtons
             options = new SettingsPage(delegate { using (Process.Start("explorer.exe", "/select,\"" + Log.FilePath + "\"")) { } }, delegate { exiting = true; Close(); }, CheckNow);
             data = new MonitorPage(config.Monitor, monitor, Save);
             loader = new ModuleLoader(Path.Combine(dir, "modules"), config.Modules);
-            modules = new ModulesPage(loader, config.Sources, Save, delegate { Restart(false, "Модули"); });
+            loader.Skipped = config.Skipped;
+            modules = new ModulesPage(loader, config.Sources, Save, delegate { Restart(false, "Модули"); }, delegate { return live && !check && config.Updates != 2; });
             AddPage(Glyph.Screen, data, false);
             AddPage(Glyph.Device, device, false);
             AddPage(Glyph.Settings, options, false);
@@ -325,7 +326,7 @@ namespace BlazeButtons
                 catch (UserException e) { Log.Write("ОШИБКА", "Обновления модулей: " + e.Message); }
                 return delegate
                 {
-                    string extra = mods == null ? "" : ModuleNews(mods, ahead);
+                    string extra = mods == null ? "" : ModuleNews(mods);
                     Log.Write("ОБНОВЛЕНИЕ", "На GitHub версия " + r.Version + ", здесь " + Updates.Current);
                     options.NewHint.Text = "версия " + Updates.Current + ", проверено в " + DateTime.Now.ToString("HH:mm"); options.NewHint.Invalidate();
                     if (!newer)
@@ -343,43 +344,33 @@ namespace BlazeButtons
             }, asked);
         }
 
-        // У модулей свои версии, программа для них не нужна. Возвращает, что сказать человеку.
-        string ModuleNews(List<CatalogItem> mods, bool ahead)
+        // У модулей свои версии, что из них обновить, выбирают на странице «Модули». Возвращает, что сказать человеку.
+        string ModuleNews(List<CatalogItem> mods)
         {
             loader.Latest = new List<CatalogItem>(mods);
             modules.Fresh();
-            mods.RemoveAll(delegate(CatalogItem i) { return loader.Can(i) != "Обновить"; });
+            mods.RemoveAll(delegate(CatalogItem i) { return loader.Can(i) != "Обновить" || loader.Skips(i); });
             if (mods.Count == 0) return "";
             string names = string.Join(", ", mods.ConvertAll(delegate(CatalogItem i) { return "«" + i.name + "» " + i.version; }).ToArray());
             Log.Write("ОБНОВЛЕНИЕ", "Новые версии модулей: " + names);
-            if (!ahead) return " Есть новые версии модулей: " + names + ". Они в «Каталоге» на странице «Модули».";
-            ThreadPool.QueueUserWorkItem(delegate
-            {
-                try
-                {
-                    List<byte[]> got = mods.ConvertAll<byte[]>(Updates.Module);
-                    Later(delegate
-                    {
-                        try { for (int n = 0; n < mods.Count; n++) loader.Install(mods[n], got[n]); Save(); modules.Fresh(); }
-                        catch (Exception e) { Log.Write("ОШИБКА", "Обновление модулей: " + e); }
-                    });
-                }
-                catch (Exception e) { Log.Write("ОШИБКА", "Обновление модулей: " + e.Message); }
-            });
-            return " Обновляю модули: " + names + ". Новые версии заработают после перезапуска программы.";
+            return " Есть новые версии модулей: " + names + ". Выберите нужные на странице «Модули».";
         }
 
-        // Прежняя версия при обновлении могла не положить модуль, о котором ещё не знала. Скачиваем его сами, один раз.
+        // О модулях, появившихся в этой версии, только сообщаем. Сами скачиваем один: «Кнопки» до 5.1 были частью программы.
         internal void AddNewModules()
         {
             List<CatalogItem> own = ModuleLoader.OwnItems(), add = new List<CatalogItem>();
             if (config.Known == null) config.Known = fresh ? own.ConvertAll(delegate(CatalogItem i) { return i.file; }) : new List<string> { "Macros.dll", "Bench.dll", "Power.dll", "Game.dll", "Menu.dll", "Modes.dll" };
+            List<string> offer = new List<string>();
             foreach (CatalogItem i in own)
             {
                 if (config.Known.Contains(i.file)) continue;
-                if (loader.Can(i) == "Установить") add.Add(i); else config.Known.Add(i.file);
+                if (loader.Can(i) == "Установить" && i.file == "Buttons.dll") { add.Add(i); continue; }
+                if (loader.Can(i) == "Установить") offer.Add("«" + i.name + "»");
+                config.Known.Add(i.file);
             }
             Save();
+            if (offer.Count > 0) tray.ShowBalloonTip(5000, "Blaze Buttons", "Появились новые модули: " + string.Join(", ", offer.ToArray()) + ". Скачать их можно на странице «Модули».", ToolTipIcon.Info);
             if (add.Count == 0) return;
             modules.Say("Скачиваю новые модули этой версии…", Ui.Warn);
             ThreadPool.QueueUserWorkItem(delegate
@@ -405,7 +396,7 @@ namespace BlazeButtons
         void NotAdded(Exception e)
         {
             Log.Write("ОШИБКА", "Новые модули не скачаны: " + (e is UserException ? e.Message : e.ToString()));
-            modules.Say("Новые модули не скачались: " + e.Message + ". Поставьте их в «Каталоге» или перезапустите программу.", Ui.Warn);
+            modules.Say("Новые модули не скачались: " + e.Message + ". Скачайте их здесь или перезапустите программу.", Ui.Warn);
             tray.ShowBalloonTip(5000, "Blaze Buttons", "Не все модули новой версии скачались. Подробнее на странице «Модули».", ToolTipIcon.Warning);
         }
 

@@ -97,7 +97,16 @@ namespace BlazeButtons
 
         public string Folder { get { return folder; } }
         public List<CatalogItem> Latest = new List<CatalogItem>();   // последний полученный список своих модулей
-        public int Newer { get { return Latest.FindAll(delegate(CatalogItem i) { return Can(i) == "Обновить"; }).Count; } }
+        public int Newer { get { return Latest.FindAll(delegate(CatalogItem i) { return Can(i) == "Обновить" && !Skips(i); }).Count; } }
+
+        // Версии, от которых человек отказался: «файл версия».
+        public List<string> Skipped = new List<string>();
+        public bool Skips(CatalogItem i) { return Skipped.Contains(i.file + " " + i.version); }
+        public void Skip(CatalogItem i, bool on)
+        {
+            Skipped.RemoveAll(delegate(string s) { return s.StartsWith(i.file + " ", StringComparison.OrdinalIgnoreCase); });
+            if (on) Skipped.Add(i.file + " " + i.version);
+        }
 
         static ModuleLoader()
         {
@@ -461,98 +470,6 @@ namespace BlazeButtons
             Array.Copy(args, 3, rest, 0, rest.Length);
             ModuleLoader.Create(b).Apart(w, rest);
             return 0;
-        }
-    }
-
-    class ModulesView : ScrollView
-    {
-        public List<ModuleFile> Files;
-        int Row(int i) { return Ui.Px(92 + (i < Files.Count && AntiCheat.Of(Files[i].About) != "" ? AntiCheat.Line : 0)); }
-        public override int Need(int width) { int y = 0; for (int i = 0; i < Math.Max(1, Files.Count); i++) y += Row(i); return y; }
-        public int At(Point p) { for (int i = 0, y = 0; i < Files.Count; i++) if (p.Y < (y += Row(i))) return i; return -1; }
-
-        static string State(ModuleFile f, out Color c)
-        {
-            c = Ui.Warn;
-            if (f.Gone) return "Удалён, исчезнет после перезапуска программы. Настройки останутся.";
-            if (f.Problem != "") return "Не работает: " + f.Problem;
-            if (f.Changed) return "Файл изменился после того, как вы его разрешили. Включите снова, если доверяете ему.";
-            if (f.Fresh && f.Want && f.Running) return "Обновлён, новая версия заработает после перезапуска программы.";
-            if (f.Want != f.Running) return f.Want ? "Заработает после перезапуска программы." : "Выключится после перезапуска программы.";
-            c = Ui.Dim;
-            return Machine.About(f.Device, AntiCheat.Rest(f.About));
-        }
-
-        protected override void Draw(Graphics g)
-        {
-            if (Files.Count == 0) { Ui.Draw(g, "Модулей нет. Поставить любой можно из «Каталога».", Ui.Font(16, false), new Rectangle(0, 0, Width, Ui.Px(80)), Ui.Dim, Ui.Center); return; }
-            int m = Ui.Px(22), sw = Ui.Px(56), sh = Ui.Px(32);
-            for (int i = 0, y = 0; i < Files.Count; y += Row(i++))
-            {
-                ModuleFile f = Files[i];
-                Color c;
-                string state = State(f, out c);
-                int h = Row(i) - Ui.Px(12), x = Width - m - sw, d = sh - 2 * Ui.Px(4);
-                Ui.Fill(g, new RectangleF(0, y, Width, h), 16, Ui.Card, Color.Empty);
-                Ui.Draw(g, f.Name, Ui.Font(18, true), new Rectangle(m, y + Ui.Px(12), x - 2 * m - Ui.Px(240), Ui.Px(28)), Ui.Text, Ui.Left);
-                Ui.Draw(g, (f.Own ? "встроенный" : f.Author) + " · " + f.Version, Ui.Font(14, false), new Rectangle(x - m - Ui.Px(230), y + Ui.Px(12), Ui.Px(230), Ui.Px(28)), f.Own ? Ui.Faint : Ui.Warn, Ui.Right);
-                Ui.Draw(g, state, Ui.Font(14, false), new Rectangle(m, y + Ui.Px(44), x - 2 * m, Ui.Px(24)), c, Ui.Left);
-                if (AntiCheat.Of(f.About) != "") AntiCheat.Draw(g, f.About, m, y + Ui.Px(70), x - 2 * m);
-                Ui.Fill(g, new RectangleF(x, y + (h - sh) / 2, sw, sh), 16, f.Want ? Ui.Accent : Ui.Pressed, Color.Empty);
-                using (SolidBrush b = new SolidBrush(Color.White)) g.FillEllipse(b, f.Want ? x + sw - Ui.Px(4) - d : x + Ui.Px(4), y + (h - d) / 2, d, d);
-            }
-        }
-    }
-
-    class ModulesPage : Page
-    {
-        const string Tip = "Поставить и удалить модуль можно в «Каталоге». Свой: положите .dll в папку modules, подробнее в docs\\modules.md.";
-        readonly ModuleLoader loader;
-        readonly ModulesView view = new ModulesView();
-        readonly ScrollBox box;
-        readonly Btn folder, restart, catalog;
-        bool again;   // есть что применить перезапуском
-
-        public ModulesPage(ModuleLoader l, List<string> sources, Action save, Action start) : base("Модули")
-        {
-            loader = l;
-            view.Files = l.Files;
-            box = new ScrollBox(view);
-            box.Tapped += delegate(Point p)
-            {
-                int n = view.At(p);
-                if (n < 0) return;
-                ModuleFile f = l.Files[n];
-                if (f.Hash == null || f.Gone) return;
-                if (!f.Want && !f.Own && Sheet.Pick(FindForm(), "«" + f.Name + "» не из этой программы. Он сможет всё, что и она.", new string[] { "Доверяю, включить", "Не включать" }, 1) != 0) return;
-                if (!f.Want && (!Machine.Agree(FindForm(), f.Name, f.Device) || !AntiCheat.Agree(FindForm(), f.Name, f.About))) return;
-                l.Choose(f, !f.Want);
-                save();
-                Fresh();
-            };
-            folder = new Btn("Открыть папку", Look.Quiet, delegate { Directory.CreateDirectory(l.Folder); using (Process.Start(l.Folder)) { } });
-            restart = new Btn("Перезапустить", Look.Primary, start);
-            catalog = new Btn("Каталог", Look.Normal, delegate { new CatalogForm(l, sources, delegate { save(); Fresh(); }).Show(FindForm()); });
-            Controls.AddRange(new Control[] { box, folder, restart, catalog });
-            Fresh();
-        }
-
-        public void Fresh()
-        {
-            again = loader.Files.Exists(delegate(ModuleFile f) { return f.Problem == "" && (f.Want != f.Running || (f.Fresh && f.Want)); });
-            restart.Visible = again;
-            int news = loader.Newer;
-            catalog.Text = news > 0 ? "Каталог, новых версий: " + news : "Каталог"; catalog.Look = news > 0 ? Look.Primary : Look.Normal; catalog.Invalidate();
-            if (again) Say("Перемены вступят в силу после перезапуска программы.", Ui.Warn); else Say(Tip);
-            box.Fit();
-            PerformLayout();
-        }
-
-        protected override void Arrange(int width, int height)
-        {
-            int x = width, y = Ui.Px(12), h = Ui.Px(46);
-            foreach (Btn b in new Btn[] { restart, catalog, folder }) { if (b == restart && !again) continue; x -= b.Wide; Put(b, x, y, b.Wide, h); x -= Ui.Px(10); }
-            Put(box, 0, Ui.Px(Top0), width, height - Ui.Px(Top0) - Ui.Px(Foot));
         }
     }
 }

@@ -1,4 +1,4 @@
-// Обновления программы и каталог модулей. Источник один: репозиторий программы на GitHub.
+// Обновления программы и списки модулей. Источник один: репозиторий программы на GitHub.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -41,7 +41,7 @@ namespace BlazeButtons
     static class Updates
     {
         public const string Repo = "220242/blaze-buttons";   // в своей копии проекта замените на свой репозиторий
-        public static readonly string[] Modes = { "Сообщать о новых", "Ставить при запуске", "Не проверять" };
+        public static readonly string[] Modes = { "Сообщать о новых", "Ставить программу при запуске", "Не проверять" };
         const string Archive = "BlazeButtons.zip";
         const int MostZip = 60 << 20, MostModule = 10 << 20, MostText = 2 << 20;
 
@@ -218,16 +218,15 @@ namespace BlazeButtons
             if (v <= now) throw new UserException("в архиве версия " + v + ", а уже стоит " + now);
             string old = Path.Combine(Path.Combine(home, "data"), "previous");
             if (Directory.Exists(old)) Directory.Delete(old, true);
-            List<CatalogItem> own = ModuleLoader.OwnItems();
+            bool had = Directory.Exists(Path.Combine(home, "modules"));
             List<string[]> done = new List<string[]>();   // место, куда убрали прежний файл или null
             try
             {
                 foreach (KeyValuePair<string, byte[]> f in files)
                 {
                     string to = f.Key == "BlazeButtons.exe" ? exe : Path.Combine(home, f.Key.Replace('/', Path.DirectorySeparatorChar));
-                    // Модули обновляются отдельно. Тот, который эта версия знает, но его здесь нет, удалил человек. Незнакомый появился в новой версии, его ставим.
-                    if (f.Key.StartsWith("modules/", StringComparison.OrdinalIgnoreCase) && File.Exists(to)) continue;
-                    if (!File.Exists(to) && own.Exists(delegate(CatalogItem i) { return string.Equals("modules/" + i.file, f.Key, StringComparison.OrdinalIgnoreCase); })) continue;
+                    // Модули человек выбирает сам, на странице «Модули». Кладём их, только если своей папки ещё нет совсем.
+                    if (f.Key.StartsWith("modules/", StringComparison.OrdinalIgnoreCase) && had) continue;
                     string back = null;
                     if (File.Exists(to))
                     {
@@ -321,208 +320,6 @@ namespace BlazeButtons
             byte[] b = Get(i.url, MostModule);
             if (ModuleLoader.HashOf(b) != i.sha256.ToLowerInvariant()) throw new UserException("файл не совпал с каталогом: контрольная сумма другая");
             return b;
-        }
-    }
-
-    // Свои модули из выпуска и сторонние из каталога: каждый ставится, обновляется и удаляется отдельно.
-    sealed class CatalogForm : FullForm
-    {
-        class View : ScrollView
-        {
-            public List<CatalogItem> Items = new List<CatalogItem>();
-            public Func<CatalogItem, string> Can, Have;
-            int Row(int i) { return Ui.Px(92 + (i < Items.Count && AntiCheat.Of(Items[i].about) != "" ? AntiCheat.Line : 0)); }
-            public override int Need(int width) { int y = 0; for (int i = 0; i < Math.Max(1, Items.Count); i++) y += Row(i); return y; }
-            public int At(Point p) { for (int i = 0, y = 0; i < Items.Count; i++) if (p.Y < (y += Row(i))) return i; return -1; }
-
-            protected override void Draw(Graphics g)
-            {
-                int m = Ui.Px(22), bw = Ui.Px(150), bh = Ui.Px(48);
-                for (int i = 0, y = 0; i < Items.Count; y += Row(i++))
-                {
-                    CatalogItem c = Items[i];
-                    int h = Row(i) - Ui.Px(12);
-                    string can = Can(c);
-                    bool act = can == "Установить" || can == "Обновить";
-                    if (can == "Установлен") can = "Удалить";
-                    Ui.Fill(g, new RectangleF(0, y, Width, h), 16, Ui.Card, Color.Empty);
-                    int w = Width - bw - 3 * m;
-                    Ui.Draw(g, c.name, Ui.Font(18, true), new Rectangle(m, y + Ui.Px(12), w - Ui.Px(300), Ui.Px(28)), Ui.Text, Ui.Left);
-                    Ui.Draw(g, (c.Source ?? (string.IsNullOrEmpty(c.author) ? "автор не указан" : c.author)) + " · " + (can == "Обновить" && Have(c) != null ? Have(c) + " → " : "") + c.version, Ui.Font(14, false), new Rectangle(m + w - Ui.Px(290), y + Ui.Px(12), Ui.Px(290), Ui.Px(28)), Ui.Faint, Ui.Right);
-                    Ui.Draw(g, Machine.About(c.device, AntiCheat.Rest(c.about)), Ui.Font(14, false), new Rectangle(m, y + Ui.Px(44), w, Ui.Px(24)), Ui.Dim, Ui.Left);
-                    if (AntiCheat.Of(c.about) != "") AntiCheat.Draw(g, c.about, m, y + Ui.Px(70), w);
-                    Rectangle b = new Rectangle(Width - m - bw, y + (h - bh) / 2, bw, bh);
-                    Ui.Fill(g, b, 12, act ? Ui.Accent : Ui.Raised, Color.Empty);
-                    Ui.Draw(g, can, Ui.Font(15, true), b, act ? Color.White : Ui.Dim, Ui.Center);
-                }
-            }
-        }
-
-        readonly View view = new View();
-        readonly ScrollBox box;
-        readonly Btn done, repos;
-        readonly ModuleLoader loader;
-        readonly Action changed;
-        readonly List<string> sources;
-        const string Tip = "Модули скачиваются с GitHub по одному. При удалении настройки модуля остаются.";
-        bool busy;
-
-        public CatalogForm(ModuleLoader l, List<string> from, Action installed)
-        {
-            loader = l; changed = installed; sources = from;
-            Head.Text = "Каталог модулей";
-            view.Can = l.Can; view.Have = l.Have;
-            view.Items = ModuleLoader.OwnItems();
-            box = new ScrollBox(view);
-            box.Tapped += delegate(Point p) { int n = view.At(p); if (n >= 0) Take(view.Items[n]); };
-            done = new Btn("Назад", Look.Normal, Close);
-            repos = new Btn("Репозитории", Look.Normal, Repos);
-            Controls.Add(box); Controls.Add(done); Controls.Add(repos);
-            Tell(Tip, Ui.Dim);
-        }
-
-        protected override void OnShown(EventArgs e)
-        {
-            base.OnShown(e);
-            Refill();
-        }
-
-        // Сбой одного репозитория не мешает остальным.
-        void Refill()
-        {
-            string[] from = sources.ToArray();
-            Work(delegate
-            {
-                List<CatalogItem> got = new List<CatalogItem>();
-                List<string> bad = new List<string>();
-                List<CatalogItem> own = null;
-                try { own = Updates.Modules(); }
-                catch (UserException e) { bad.Add("модули программы: " + e.Message); }
-                for (int n = -1; n < from.Length; n++)
-                    try { got.AddRange(Updates.Catalog(n < 0 ? null : from[n])); }
-                    catch (UserException e) { bad.Add((n < 0 ? "основной каталог" : from[n]) + ": " + e.Message); }
-                got.RemoveAll(delegate(CatalogItem i) { return loader.Can(i) == "Встроен"; });
-                return delegate
-                {
-                    if (own != null) { loader.Latest = own; changed(); }
-                    view.Items = new List<CatalogItem>(own ?? ModuleLoader.OwnItems()); view.Items.AddRange(got); box.Fit();
-                    if (bad.Count == 0) return;
-                    Log.Write("ОШИБКА", "Каталог: " + string.Join("; ", bad.ToArray()));
-                    Tell("Загрузилось не всё. " + string.Join("; ", bad.ToArray()) + ".", Ui.Warn);
-                };
-            });
-        }
-
-        void Repos()
-        {
-            if (busy) return;
-            List<string> names = new List<string>(sources);
-            names.Add("Добавить…");
-            int n = Sheet.Pick(this, "Сторонние репозитории с модулями", names, -1);
-            if (n < 0) return;
-            if (n < sources.Count)
-            {
-                string r = sources[n];
-                int k = Sheet.Pick(this, r, new string[] { "Открыть страницу", "Убрать из списка" }, -1);
-                if (k == 0) using (Process.Start("https://github.com/" + r)) { }
-                if (k != 1) return;
-                sources.Remove(r); changed(); Refill();
-                Tell(r + " убран. Поставленные из него модули остались, их можно выключить на странице «Модули».", Ui.Dim);
-                return;
-            }
-            string s = Sheet.Ask(this, "Репозиторий: владелец/проект", "", 200);
-            if (string.IsNullOrEmpty(s)) return;
-            string repo = Updates.RepoName(s);
-            if (repo == null) { Tell("Это не похоже на репозиторий GitHub. Пример: имя/проект.", Ui.Warn); return; }
-            if (string.Equals(repo, Updates.Repo, StringComparison.OrdinalIgnoreCase) || sources.Exists(delegate(string x) { return string.Equals(x, repo, StringComparison.OrdinalIgnoreCase); })) { Tell(repo + " уже в списке.", Ui.Dim); return; }
-            if (Sheet.Pick(this, "Модули из " + repo + " смогут всё, что и сама программа", new string[] { "Доверяю, добавить", "Отмена" }, 1) != 0) return;
-            Tell("Загружаю каталог " + repo + "…", Ui.Dim);
-            Work(delegate
-            {
-                int count;
-                try { count = Updates.Catalog(repo).Count; }
-                catch (UserException e) { throw new UserException(repo + ": " + (e.Message.Contains("ничего не выложено") ? "нет файла catalog.json" : e.Message)); }
-                return delegate { sources.Add(repo); changed(); Tell(repo + " добавлен, модулей в нём: " + count + ".", Ui.Good); Refill(); };
-            });
-        }
-
-        // Загрузка в своём потоке, итог в потоке окна.
-        void Work(Func<Action> load)
-        {
-            if (busy) return;
-            busy = true;
-            ThreadPool.QueueUserWorkItem(delegate
-            {
-                Action then;
-                try { then = load(); }
-                catch (Exception e)
-                {
-                    if (!(e is UserException)) Log.Write("ОШИБКА", "Каталог: " + e);
-                    then = delegate { Tell("Не получилось: " + e.Message + ".", Ui.Warn); };
-                }
-                try { BeginInvoke((MethodInvoker)delegate { busy = false; if (!IsDisposed) then(); }); }
-                catch (InvalidOperationException) { }   // окно закрыли
-            });
-        }
-
-        void OpenPage(CatalogItem i)
-        {
-            if (Updates.Trusted(i.page)) using (Process.Start(i.page)) { }
-            else Tell("У модуля нет своей страницы.", Ui.Warn);
-        }
-
-        void Take(CatalogItem i)
-        {
-            string can = loader.Can(i);
-            if (busy) return;
-            if (can == "Установлен")
-            {
-                int k = Sheet.Pick(this, "Модуль «" + i.name + "» " + loader.Have(i), new string[] { "История изменений", "Удалить, настройки останутся", "Отмена" }, -1);
-                if (k == 0) OpenPage(i);
-                if (k != 1) return;
-                try { loader.Remove(i.file); }
-                catch (Exception e)
-                {
-                    if (!(e is IOException) && !(e is UnauthorizedAccessException)) throw;
-                    Log.Write("ОШИБКА", "Модуль " + i.file + " не удалён: " + e.Message);
-                    Tell("Не получилось удалить: " + e.Message, Ui.Warn);
-                    return;
-                }
-                changed(); view.Invalidate(); Tell("«" + i.name + "» удалён. Исчезнет после перезапуска программы.", Ui.Good);
-                return;
-            }
-            if (can != "Установить" && can != "Обновить") return;
-            string what = i.Official ? "«" + i.name + "» " + i.version + (string.IsNullOrEmpty(i.changes) ? "" : "\n" + i.changes) : "«" + i.name + "» сможет всё, что и сама программа. Автор: " + (string.IsNullOrEmpty(i.author) ? "не указан" : i.author) + (i.Source == null ? "" : ", репозиторий " + i.Source);
-            int n = i.Official && can == "Установить" ? 0 : Sheet.Pick(this, what, new string[] { can, i.Official ? "История изменений" : "Открыть страницу модуля", "Отмена" }, i.Official ? 0 : 2);
-            if (n == 1) OpenPage(i);
-            if (n != 0 || !Machine.Agree(this, i.name, i.device)) return;
-            if (AntiCheat.Of(i.about) != loader.Known(i.file) && !AntiCheat.Agree(this, i.name, i.about)) return;
-            Tell("Загружаю «" + i.name + "»…", Ui.Dim);
-            Work(delegate
-            {
-                byte[] b = Updates.Module(i);
-                return delegate
-                {
-                    loader.Install(i, b); changed(); view.Invalidate();
-                    // Автор мог написать об античите в файле, но забыть в каталоге.
-                    string risk = AntiCheat.Of(i.about) == "" ? loader.Known(i.file) : "";
-                    Tell("«" + i.name + "» установлен. Заработает после перезапуска программы." + (risk == "" ? "" : " Античит: " + risk), risk == "" ? Ui.Good : Ui.Warn);
-                };
-            });
-        }
-
-        protected override void OnLayout(LayoutEventArgs e)
-        {
-            base.OnLayout(e);
-            if (done == null) return;
-            int m = Ui.Px(Side), y = Ui.Px(24), h = Ui.Px(50), w = ClientSize.Width - 2 * m;
-            done.SetBounds(ClientSize.Width - m - done.Wide, y, done.Wide, h);
-            repos.SetBounds(ClientSize.Width - m - done.Wide - Ui.Px(10) - repos.Wide, y, repos.Wide, h);
-            Head.SetBounds(m, y, w - done.Wide - repos.Wide - m, h);
-            y += h + Ui.Px(20);
-            int foot = ClientSize.Height - Ui.Px(52);
-            box.SetBounds(m, y, w, foot - y - Ui.Px(8));
-            Status.SetBounds(m, foot, w, Ui.Px(36));
         }
     }
 }

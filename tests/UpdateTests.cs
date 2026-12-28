@@ -64,7 +64,7 @@ namespace BlazeButtons
             Check(Updates.Install(home, exe, new Version(4, 9, 0)) == Updates.Current, "установка");
             Check(File.ReadAllBytes(exe).Length == app.Length && File.ReadAllText(Path.Combine(home, "modules/Macros.dll")) == "старый модуль" && File.ReadAllText(Path.Combine(home, "modules/Other.dll")) == "чужой" && File.ReadAllText(Path.Combine(home, "config.json")) == "мои настройки"
                 && File.ReadAllText(Path.Combine(home, "data/previous/BlazeButtons.exe")) == "старая" && !File.Exists(Path.Combine(home, "data/previous/modules/Macros.dll")) && !File.Exists(Updates.Ready(home)), "новая программа на месте, прежняя сохранена, модули не тронуты");
-            Check(!File.Exists(Path.Combine(home, "modules/Power.dll")) && File.Exists(Path.Combine(home, "modules/Newest.dll")), "обновление не возвращает удалённый модуль, но ставит новый");
+            Check(!File.Exists(Path.Combine(home, "modules/Power.dll")) && !File.Exists(Path.Combine(home, "modules/Newest.dll")), "обновление не ставит модули: их выбирает человек");
             Updates.Fetch(r, home); Check(Why(delegate { Updates.Install(home, exe, Updates.Current); }).Contains("уже стоит") && !File.Exists(Updates.Ready(home)), "ту же версию не ставим");
             Updates.Fetch(r, home); File.WriteAllBytes(Updates.Ready(home), mod); Check(Why(delegate { Updates.Install(home, exe, new Version(1, 0, 0)); }).Contains("изменился"), "архив подменили на диске");
             // Место занято папкой: установка срывается посередине и всё возвращает.
@@ -165,6 +165,8 @@ namespace BlazeButtons
                 Check(w.Failed == "" && w.Titles.Split('|').Length == 4 + oc.Modules.Count && w.Buttons.Count == 7, "готовые модули работают: " + w.Titles + " " + w.Failed); w.Quit();
             }
 
+            BookTests(home, here, web, app);
+
             // Сторонние репозитории
             Check(Updates.RepoName("https://github.com/Some-One/my.mods/releases") == "Some-One/my.mods" && Updates.RepoName(" a/b ") == "a/b" && Updates.RepoName("github.com/a/b.git") == "a/b" && Updates.RepoName("https://evil.ru/a/b") == null
                 && Updates.RepoName("a") == null && Updates.RepoName("a/..") == null && Updates.RepoName("../x") == null && Updates.RepoName(null) == null && Updates.RepoName("a/b?x=1") == null, "имя репозитория");
@@ -200,6 +202,45 @@ namespace BlazeButtons
             for (int n = 0; n < 15; n++) { System.Windows.Forms.Application.DoEvents(); System.Threading.Thread.Sleep(20); }
             Check(!File.Exists(Path.Combine(late, "modules/Buttons.dll")) && win.Buttons[0].Action.Value == "моё", "удалённый человеком модуль не возвращается"); win.Quit();
             Directory.Delete(home, true);
+        }
+
+        // Таблица модулей: наметить, отменить, применить всё разом.
+        static void BookTests(string home, string here, Dictionary<string, byte[]> web, byte[] app)
+        {
+            string dir = Path.Combine(home, "book"); Directory.CreateDirectory(dir);
+            foreach (string n in new string[] { "Bench.dll", "Modes.dll", "Macros.dll" }) File.Copy(Path.Combine(here, "modules/" + n), Path.Combine(dir, n));
+            List<ModuleChoice> choices = new List<ModuleChoice>();
+            ModuleLoader l = new ModuleLoader(dir, choices);
+            foreach (ModuleFile f in l.Files) f.Running = f.Want;
+            List<CatalogItem> own = ModuleLoader.OwnItems();
+            CatalogItem bench = own.Find(delegate(CatalogItem i) { return i.file == "Bench.dll"; });
+            bench.version = "99.0.0"; bench.sha256 = ModuleLoader.HashOf(app); web[bench.url] = app;
+            l.Latest = own;
+            ModuleBook b = new ModuleBook(l, new List<string> { "a/b" });
+            Func<string, ModuleRow> row = delegate(string f) { return b.Rows.Find(delegate(ModuleRow r) { return (r.File != null ? r.File.File : r.Item.file) == f; }); };
+            Check(b.Groups.Count == 2 && b.Groups[0].Title == Updates.Repo && b.Groups[1].Title == "a/b" && b.Rows.Count == own.Count && b.Newer == 1 && b.Free == own.Count - 3 && !b.Waits, "таблица: свой репозиторий первым, " + b.Newer + " и " + b.Free);
+            ModuleRow up = row("Bench.dll"), old = row("Modes.dll"), fresh = row("Battery.dll"), macros = row("Macros.dll");
+            System.Drawing.Color c;
+            Check(up.State(out c) == "есть новая версия" && old.State(out c) == "работает" && fresh.State(out c) == "доступен" && macros.Risk != "", "состояния модулей");
+            Check(up.May(Plan.Get) && !old.May(Plan.Get) && old.May(Plan.Off) && !old.May(Plan.On) && fresh.May(Plan.Get) && !fresh.May(Plan.Remove) && !fresh.May(Plan.On) && !up.May(Plan.None), "какие действия доступны");
+            old.Set(Plan.Off); Check(old.May(Plan.On) && !old.May(Plan.Off) && old.Plan == Plan.Off && l.Files.TrueForAll(delegate(ModuleFile f) { return f.Want; }), "намеченное пока ничего не меняет");
+            old.Set(Plan.On); Check(old.Plan == Plan.None, "включить намеченное к выключению: просто отмена");
+            fresh.Set(Plan.Get); old.Set(Plan.Remove); old.Picked = true;
+            b.Fill();
+            Check(b.Planned.Count == 2 && row("Modes.dll").Picked && row("Battery.dll").Plan == Plan.Get, "намеченное переживает новую проверку");
+            web.Remove(row("Battery.dll").Item.url);
+            Check(Why(delegate { b.Load(b.Planned); }).Contains("«Батарея»") && l.Files.Count == 3, "не скачалось: ничего не изменилось");
+            web[row("Battery.dll").Item.url] = File.ReadAllBytes(Path.Combine(here, "modules/Battery.dll"));
+            List<ModuleRow> plan = b.Planned;
+            Check(b.Apply(plan, b.Load(plan)).Count == 0 && b.Planned.Count == 0 && b.Waits, "применено разом");
+            b.Fill();
+            Check(!File.Exists(Path.Combine(dir, "Modes.dll")) && File.Exists(Path.Combine(dir, "Battery.dll")) && row("Bench.dll").File.Version != "99.0.0" && ModuleLoader.HashOf(File.ReadAllBytes(Path.Combine(dir, "Bench.dll"))) != bench.sha256, "невыбранное обновление не поставлено");
+            Check(row("Modes.dll").State(out c) == "удалён, ждёт перезапуска" && row("Battery.dll").State(out c) == "ждёт перезапуска", "состояние до перезапуска");
+            l.Skip(row("Bench.dll").Item, true); b.Fill();
+            Check(b.Newer == 0 && l.Newer == 0 && row("Bench.dll").May(Plan.Get), "пропущенная версия не напоминает о себе, но доступна");
+            row("Bench.dll").Item.version = "99.0.1"; b.Fill(); Check(b.Newer == 1, "следующая версия предлагается снова");
+            File.WriteAllBytes(Path.Combine(dir, "Mine.dll"), app); l = new ModuleLoader(dir, choices); b = new ModuleBook(l, new List<string>());
+            Check(b.Groups[b.Groups.Count - 1].Title == "Из папки modules" && b.Groups[b.Groups.Count - 1].Rows.Count == 1 && !row("Mine.dll").File.Want, "свой файл отдельной группой");
         }
     }
 }
