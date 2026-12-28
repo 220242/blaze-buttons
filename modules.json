@@ -1,0 +1,102 @@
+{
+  "modules": [
+    {
+      "file": "Bench.dll",
+      "name": "Замеры FPS",
+      "about": "Замер на минуту одной кнопкой и таблица прогонов: FPS, худшие 1%, ватты",
+      "author": "Blaze Buttons",
+      "device": "",
+      "version": "5.1.0",
+      "source": "d4e7f4b741b7d0911d2dec080d8cf41f6af40ba3ef0d1b18510a9cdf230134f1",
+      "changes": "- Замер FPS на минуту и таблица прогонов.",
+      "api": 2,
+      "sha256": "125e91b7fde08a7500beb6257114e8dffad5067050fb1e43b792e45922102407",
+      "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Bench/5.1.0/Bench.dll",
+      "page": "https://github.com/220242/blaze-buttons/blob/main/src/Modules/Bench/CHANGELOG.md"
+    },
+    {
+      "file": "Buttons.dll",
+      "name": "Кнопки",
+      "about": "Свои действия на дополнительных кнопках: нажатия, удержания, сочетание",
+      "author": "Blaze Buttons",
+      "device": "Acer Nitro Blaze 7",
+      "version": "5.1.0",
+      "source": "0f86b3fd25e80f1e0c2273a6af9d7ddf57b7e0231920d3692d40305376597fe5",
+      "changes": "- Кнопки Acer Nitro Blaze 7 стали отдельным модулем.",
+      "api": 2,
+      "sha256": "ff289e09307f7e03de20cf054e661209a7d64567efa75a4214a121a979200afd",
+      "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Buttons/5.1.0/Buttons.dll",
+      "page": "https://github.com/220242/blaze-buttons/blob/main/src/Modules/Buttons/CHANGELOG.md"
+    },
+    {
+      "file": "Game.dll",
+      "name": "Игра",
+      "about": "Автомощность под заданный FPS, ограничение FPS и генерация кадров драйвера AMD",
+      "author": "Blaze Buttons",
+      "device": "",
+      "version": "5.1.0",
+      "source": "f7c2b00732cf2b5b411751839bfa6cd0ea18ed924495e529e4fc7fec29b6a847",
+      "changes": "- Автомощность, ограничение FPS и генерация кадров AMD.",
+      "api": 2,
+      "sha256": "d2a98ed960032608ecd2df0809b856d3fa0462bc64c6f291d137a846930baee8",
+      "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Game/5.1.0/Game.dll",
+      "page": "https://github.com/220242/blaze-buttons/blob/main/src/Modules/Game/CHANGELOG.md"
+    },
+    {
+      "file": "Macros.dll",
+      "name": "Макросы",
+      "about": "Цепочки нажатий на одну кнопку, запись с клавиатуры, скрипты в духе UOPilot",
+      "author": "Blaze Buttons",
+      "device": "",
+      "version": "5.1.0",
+      "source": "4e05aa538adc2e98dd557416588a86dde72d32e727511d25c38d80db5a4a40df",
+      "changes": "- Макросы, запись с клавиатуры и скрипты.",
+      "api": 2,
+      "sha256": "ada7c0f1edc728af87c33230dbb197a7c6a159edd59b16306624321068556f7d",
+      "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Macros/5.1.0/Macros.dll",
+      "page": "https://github.com/220242/blaze-buttons/blob/main/src/Modules/Macros/CHANGELOG.md"
+    },
+    {
+      "file": "Menu.dll",
+      "name": "Быстрое меню",
+      "about": "Окно поверх игры: пресеты мощности, яркость, громкость, частота экрана",
+      "author": "Blaze Buttons",
+      "device": "",
+      "version": "5.1.0",
+      "source": "73e98133f49b6a24c789a7601894c0605f4d52fae06515c896568e3f55b985f2",
+      "changes": "- Меню поверх игры: пресеты, яркость, громкость, частота экрана.",
+      "api": 2,
+      "sha256": "a123311f6241974ebaa9a3671625779206bbb9f21941de9c9dfd597071f71c37",
+      "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Menu/5.1.0/Menu.dll",
+      "page": "https://github.com/220242/blaze-buttons/blob/main/src/Modules/Menu/CHANGELOG.md"
+    },
+    {
+      "file": "Modes.dll",
+      "name": "Режимы",
+      "about": "Надпись при смене режима производительности, если его сообщает модуль кнопок",
+      "author": "Blaze Buttons",
+      "device": "",
+      "version": "5.1.0",
+      "source": "552e278fb57c43777dd0f4573fb7e3d96e5801af007b50a48a7d50016c51984e",
+      "changes": "- Надпись при смене режима производительности.",
+      "api": 2,
+      "sha256": "f3a91c19cb165c4859dc07620ce814138c9ff2b22c3e5de943fdf95a49cefe42",
+      "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Modes/5.1.0/Modes.dll",
+      "page": "https://github.com/220242/blaze-buttons/blob/main/src/Modules/Modes/CHANGELOG.md"
+    },
+    {
+      "file": "Power.dll",
+      "name": "Мощность",
+      "about": "Пресеты ватт, предел температуры и андервольт для Ryzen через драйвер PawnIO",
+      "author": "Blaze Buttons",
+      "device": "Acer Nitro Blaze 7",
+      "version": "5.1.0",
+      "source": "ebcd3a95f8a52c4dd099e99ff3a608017baf3f53b30ad50205a022b83afdd75f",
+      "changes": "- Пресеты ватт, предел температуры и андервольт. Модуль помечен для Acer Nitro Blaze 7.",
+      "api": 2,
+      "sha256": "d8ade98e53be716f36e51361cc93126b0a6e67a689766119cc36581716d4f959",
+      "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Power/5.1.0/Power.dll",
+      "page": "https://github.com/220242/blaze-buttons/blob/main/src/Modules/Power/CHANGELOG.md"
+    }
+  ]
+}
