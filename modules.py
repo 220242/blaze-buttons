@@ -72,7 +72,7 @@ def describe(name):
 
 
 # Модуль, который делает такое, должен предупреждать об античитах: docs/modules.md, раздел «Античиты».
-RISKY = r"SendInput|mouse_event|keybd_event|\bSend\.(?:Key|Mouse|Letter)|CopyFromScreen|BitBlt|GLOBALROOT|OpenProcess|(?:Read|Write)ProcessMemory|SetWindowsHookEx"
+RISKY = r"SendInput|mouse_event|keybd_event|\bSend\.(?:Key|Mouse|Letter)|CopyFromScreen|BitBlt|GLOBALROOT|\\\\\.\\|OpenProcess|(?:Read|Write)ProcessMemory|SetWindowsHookEx"
 
 
 def names():

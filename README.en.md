@@ -29,8 +29,9 @@ A performance overlay for games plus a set of modules for Windows 11: macros, FP
 | Modes | any, if the button module reports the mode | a label when the performance mode changes |
 | Buttons | Acer Nitro Blaze 7 | your own actions on Game Space, Three dots, Keyboard and Mode, holds and a combination |
 | Power | Acer Nitro Blaze 7 | watt presets, temperature limit, undervolt |
+| ROG Strix | ASUS ROG Strix G531GT | Quiet, Balanced and Turbo modes, fan limits, charge limit, Turbo Boost, lighting, ROG keys. Replaces G-Helper |
 
-On other devices Buttons and Power are off. You can download and enable them at your own risk; the app warns you. Power only understands AMD Phoenix and Hawk Point processors and changes nothing on others.
+On other devices Buttons, Power and ROG Strix are off. You can download and enable them at your own risk; the app warns you. Power only understands AMD Phoenix and Hawk Point processors and changes nothing on others.
 
 Every module is installed and removed separately on the Modules page. It works like the package list in RouterOS: select modules, choose Download, Update, Turn on, Turn off or Delete, then press Apply. Third-party repositories are added there too, for example with buttons for another handheld. You can also [write your own module](docs/modules.md) (in Russian).
 
@@ -53,8 +54,9 @@ Once a day the app asks GitHub whether there is a new version. In Settings you c
   - macros and scripts are often forbidden in online games and can get the account banned;
   - the Power module needs the PawnIO driver, and [FACEIT did not start games with it](https://github.com/Rem0o/FanControl.Releases/issues/4114);
   - Anti-Lag in the AMD module only turns on after your consent: an earlier AMD feature, Anti-Lag+, [led to bans](https://www.tomshardware.com/news/amds-anti-lag-triggers-anti-cheat-protection-in-multiple-games);
+  - the ROG Strix module talks to the ASUS driver and controls the lighting, and [players have been banned because of some lighting apps](https://www.igorslab.de/en/battleye-and-easy-anti-cheat-rgb-control-software-causes-anew-bans-and-accounts-blocks-that-make-games-worthless/);
   - overlay output through RTSS is injected into the game, and the "DirectX / Vulkan" metric reads the list of its libraries.
-- The app only contacts GitHub, for updates and modules, and sends nothing about you. The check can be turned off. The Buttons module watches keys, so it sees presses, but does not write ordinary ones to the log. Without it the app does not listen to keys.
+- The app only contacts GitHub, for updates and modules, and sends nothing about you. The check can be turned off. The Buttons and ROG Strix modules watch keys, so they see presses, but do not write ordinary ones to the log. Without them the app does not listen to keys.
 
 ## Building
 
@@ -69,4 +71,4 @@ Code comments, the log and the developer docs are in Russian. English texts live
 
 ## License
 
-[MIT](LICENSE). Third-party parts and their licenses are listed in [THIRD-PARTY.md](THIRD-PARTY.md). The project is not affiliated with Acer, AMD, Valve or the authors of UOPilot.
+[MIT](LICENSE). Third-party parts and their licenses are listed in [THIRD-PARTY.md](THIRD-PARTY.md). The project is not affiliated with Acer, AMD, ASUS, Valve or the authors of UOPilot.
