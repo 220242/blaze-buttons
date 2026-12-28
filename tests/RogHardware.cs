@@ -1,6 +1,7 @@
 // Проверка модуля «ROG Strix» на настоящем ноутбуке, без окна программы. В обычные проверки не входит.
 // Собирается вместе с src/Modules/Rog/Asus.cs и Settings.cs, нужна BlazeButtons.exe рядом. G-Helper перед запуском закрыть.
-// Запуск: RogHardware.exe <предел заряда, который вернуть> <цвет RRGGBB> <яркость 0-3>
+// Запуск: RogHardware.exe <режим 0-2> <предел заряда> <цвет RRGGBB> <яркость 0-3>, всё это вернётся в конце.
+// Режим нужен в параметрах: BIOS G531GT на чтение всегда отвечает 3, что бы ни было включено.
 // Каждый шаг пишет, что принял BIOS и что после этого прочиталось. В конце всё возвращается, даже после ошибки.
 using System;
 using System.Globalization;
@@ -51,14 +52,12 @@ namespace BlazeButtons.Rog
 
         static int Main(string[] args)
         {
-            int limit, color, level;
-            if (args.Length != 3 || !int.TryParse(args[0], out limit) || limit < RogSettings.LeastLimit || limit > 100
-                || !int.TryParse(args[1], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out color) || !int.TryParse(args[2], out level))
-            { Console.WriteLine("RogHardware.exe <limit 40-100> <RRGGBB> <level 0-3>"); return 2; }
+            int mode, limit, color, level;
+            if (args.Length != 4 || !int.TryParse(args[0], out mode) || !Modes.Known(mode) || !int.TryParse(args[1], out limit) || limit < RogSettings.LeastLimit || limit > 100
+                || !int.TryParse(args[2], NumberStyles.HexNumber, CultureInfo.InvariantCulture, out color) || !int.TryParse(args[3], out level))
+            { Console.WriteLine("RogHardware.exe <mode 0-2> <limit 40-100> <RRGGBB> <level 0-3>"); return 2; }
             string why = pc.Open();
             if (why != "") { Say("driver: " + why); return 1; }
-            int mode = pc.Read(Bios.Mode);
-            if (!Modes.Known(mode)) { Say("mode can't be read: " + mode); return 1; }
             Guid windows;
             bool known = PowerGetActualOverlayScheme(out windows) == 0;
             int[] boost = null;
