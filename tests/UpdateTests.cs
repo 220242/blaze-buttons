@@ -153,7 +153,8 @@ namespace BlazeButtons
 
             // Первый запуск из архива: модулей нет, поэтому сразу открыта страница, где их выбирают.
             string empty = Path.Combine(home, "empty"); Directory.CreateDirectory(empty);
-            MainForm first = new MainForm(empty, false, false, false); first.Show();
+            MainForm first = new MainForm(empty, false, false, false);
+            Check(first.IsHandleCreated && !first.InvokeRequired, "окно создано в своём потоке ещё до показа"); first.Show();
             Check(first.Opened == "Модули" && first.Titles.Split('|').Length == 4, "первый запуск без модулей: " + first.Opened); first.Quit();
             Config.Default().Save(Path.Combine(empty, "config.json"));
             first = new MainForm(empty, false, false, false); first.Show();
