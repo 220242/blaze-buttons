@@ -38,7 +38,16 @@ namespace BlazeButtons
             ModuleLoader l = new ModuleLoader(mods, choices);
             Check(l.Files.Count == 9 && l.Files.FindAll(delegate(ModuleFile f) { return f.Own && f.Want; }).Count == 7, "свои модули включены: " + l.Files.Count);
             Check(l.Files[0].File == "Buttons.dll" && l.Files[3].File == "Power.dll" && l.Files[6].File == "Modes.dll", "порядок модулей");
-            Check(Named(l, "Macros.dll").Name == "Макросы" && Named(l, "Macros.dll").Version == "5.1.0" && Named(l, "Macros.dll").Author == "Blaze Buttons", "сведения о модуле: " + Named(l, "Macros.dll").Name);
+            Check(Named(l, "Macros.dll").Name == "Макросы" && Named(l, "Macros.dll").Version == "5.2.0" && Named(l, "Macros.dll").Author == "Blaze Buttons", "сведения о модуле: " + Named(l, "Macros.dll").Name);
+            // Предупреждение об античитах видно без запуска модуля.
+            Check(AntiCheat.Of(Named(l, "Macros.dll").About).Contains("заблокировать") && AntiCheat.Of(Named(l, "Power.dll").About).Contains("PawnIO") && AntiCheat.Of(Named(l, "Bench.dll").About) == "", "предупреждения об античитах у модулей");
+            Check(AntiCheat.Rest("Кликает. Античит: опасно") == "Кликает" && AntiCheat.Of("Кликает. античит: опасно") == "опасно" && AntiCheat.Rest(null) == "" && AntiCheat.Of(null) == "" && AntiCheat.Agree(null, "а", "Без риска"), "разбор предупреждения");
+            Check(l.Known("macros.dll") == AntiCheat.Of(Named(l, "Macros.dll").About) && l.Known("нет.dll") == "", "с чем человек уже согласился");
+            MacrosModule mm = new MacrosModule(); mm.Settings = new MacrosSettings();
+            Macro keys = Macro.New("Клик", 1, new MacroStep("mouse", "left", 0)), script = Macro.New("Бот", 1); script.Script = "left";
+            Check(Refuses(delegate { mm.Toggle(keys, false); }) && Refuses(delegate { mm.Toggle(script, true); }), "без согласия макрос не запускается");
+            mm.Settings.Warned = 1;
+            Check(mm.Agree(null, keys) && Refuses(delegate { mm.Toggle(script, false); }), "согласие на макросы не распространяется на скрипты");
             ModuleFile broken = Named(l, "Broken.dll"), junk = Named(l, "Junk.dll");
             Check(!broken.Own && !broken.Want && !junk.Want, "сторонние выключены");
             l.Choose(broken, true); l.Choose(junk, true);

@@ -46,6 +46,9 @@ def describe(name):
         m = re.search(r'^\[assembly: Assembly%s\("(.*)"\)\]' % key, code, re.M)
         return m.group(1) if m else ""
 
+    risky = re.search(RISKY, code)
+    if risky and "Античит:" not in attribute("Description"):
+        sys.exit("%s: в коде есть %s, а в описании нет предупреждения «Античит: …»" % (name, risky.group(0)))
     version = re.sub(r"\.0$", "", attribute("FileVersion"))
     if attribute("FileVersion") != attribute("Version") or not re.fullmatch(r"\d+\.\d+\.\d+", version):
         sys.exit(name + ": номер версии должен быть вида 1.2.3.0 и одинаковым в AssemblyVersion и AssemblyFileVersion")
@@ -54,6 +57,10 @@ def describe(name):
         sys.exit("%s: в CHANGELOG.md первой должна быть запись %s" % (name, version))
     return {"file": name + ".dll", "name": attribute("Title"), "about": attribute("Description"), "author": attribute("Company"),
             "device": attribute("Trademark"), "version": version, "source": mark.hexdigest(), "changes": history.group(2).strip()}
+
+
+# Модуль, который делает такое, должен предупреждать об античитах: docs/modules.md, раздел «Античиты».
+RISKY = r"SendInput|mouse_event|keybd_event|\bSend\.(?:Key|Mouse|Letter)|CopyFromScreen|BitBlt|GLOBALROOT|OpenProcess|(?:Read|Write)ProcessMemory|SetWindowsHookEx"
 
 
 def names():

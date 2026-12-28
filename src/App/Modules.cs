@@ -51,6 +51,26 @@ namespace BlazeButtons
         }
     }
 
+    // Предупреждение об античитах. Модуль пишет его в конце своего описания после слова «Античит:», поэтому оно видно
+    // в каталоге и в списке модулей ещё до запуска кода.
+    static class AntiCheat
+    {
+        const string Mark = "Античит:";
+        static int At(string about) { return (about ?? "").IndexOf(Mark, StringComparison.OrdinalIgnoreCase); }
+        public static string Of(string about) { int i = At(about); return i < 0 ? "" : about.Substring(i + Mark.Length).Trim(); }
+        public static string Rest(string about) { int i = At(about); return i < 0 ? about ?? "" : about.Substring(0, i).Trim().TrimEnd('.'); }
+
+        public static bool Agree(IWin32Window owner, string name, string about)
+        {
+            string risk = Of(about);
+            return risk == "" || Sheet.Pick(owner, "«" + name + "» и античиты: " + risk + (risk.EndsWith(".") ? "" : "."), new string[] { "Понимаю, включить", "Отмена" }, 1) == 0;
+        }
+
+        // Третья строка в списках модулей.
+        public const int Line = 26;
+        public static void Draw(Graphics g, string about, int x, int y, int w) { Ui.Draw(g, "Античит: " + Of(about), Ui.Font(14, false), new Rectangle(x, y, w, Ui.Px(24)), Ui.Warn, Ui.Left); }
+    }
+
     class ModuleFile
     {
         public string File, Name, About, Version, Author, Hash, Device = "", Problem = "";
@@ -187,6 +207,9 @@ namespace BlazeButtons
 
         // Какая версия стоит сейчас; null, если модуля нет.
         public string Have(CatalogItem i) { ModuleFile f = Files.Find(delegate(ModuleFile x) { return Same(x.File, i.file) && !x.Gone; }); return f == null ? null : f.Version; }
+
+        // Предупреждение об античитах у файла, который уже стоит и включён: с ним человек согласился.
+        public string Known(string file) { ModuleFile f = Files.Find(delegate(ModuleFile x) { return Same(x.File, file) && x.Want && !x.Gone; }); return f == null ? "" : AntiCheat.Of(f.About); }
 
         string From(string file) { ModuleChoice c = Choice(file); return c == null || c.Source == null ? Updates.Repo : c.Source; }
 
@@ -400,9 +423,9 @@ namespace BlazeButtons
     class ModulesView : ScrollView
     {
         public List<ModuleFile> Files;
-        int Row { get { return Ui.Px(92); } }
-        public override int Need(int width) { return Math.Max(1, Files.Count) * Row; }
-        public int At(Point p) { int n = p.Y / Row; return n < Files.Count ? n : -1; }
+        int Row(int i) { return Ui.Px(92 + (i < Files.Count && AntiCheat.Of(Files[i].About) != "" ? AntiCheat.Line : 0)); }
+        public override int Need(int width) { int y = 0; for (int i = 0; i < Math.Max(1, Files.Count); i++) y += Row(i); return y; }
+        public int At(Point p) { for (int i = 0, y = 0; i < Files.Count; i++) if (p.Y < (y += Row(i))) return i; return -1; }
 
         static string State(ModuleFile f, out Color c)
         {
@@ -413,23 +436,24 @@ namespace BlazeButtons
             if (f.Fresh && f.Want && f.Running) return "Обновлён, новая версия заработает после перезапуска программы.";
             if (f.Want != f.Running) return f.Want ? "Заработает после перезапуска программы." : "Выключится после перезапуска программы.";
             c = Ui.Dim;
-            return Machine.About(f.Device, f.About);
+            return Machine.About(f.Device, AntiCheat.Rest(f.About));
         }
 
         protected override void Draw(Graphics g)
         {
             if (Files.Count == 0) { Ui.Draw(g, "Модулей нет. Поставить любой можно из «Каталога».", Ui.Font(16, false), new Rectangle(0, 0, Width, Ui.Px(80)), Ui.Dim, Ui.Center); return; }
-            int m = Ui.Px(22), h = Row - Ui.Px(12), sw = Ui.Px(56), sh = Ui.Px(32);
-            for (int i = 0; i < Files.Count; i++)
+            int m = Ui.Px(22), sw = Ui.Px(56), sh = Ui.Px(32);
+            for (int i = 0, y = 0; i < Files.Count; y += Row(i++))
             {
                 ModuleFile f = Files[i];
                 Color c;
                 string state = State(f, out c);
-                int y = i * Row, x = Width - m - sw, d = sh - 2 * Ui.Px(4);
+                int h = Row(i) - Ui.Px(12), x = Width - m - sw, d = sh - 2 * Ui.Px(4);
                 Ui.Fill(g, new RectangleF(0, y, Width, h), 16, Ui.Card, Color.Empty);
                 Ui.Draw(g, f.Name, Ui.Font(18, true), new Rectangle(m, y + Ui.Px(12), x - 2 * m - Ui.Px(240), Ui.Px(28)), Ui.Text, Ui.Left);
                 Ui.Draw(g, (f.Own ? "встроенный" : f.Author) + " · " + f.Version, Ui.Font(14, false), new Rectangle(x - m - Ui.Px(230), y + Ui.Px(12), Ui.Px(230), Ui.Px(28)), f.Own ? Ui.Faint : Ui.Warn, Ui.Right);
                 Ui.Draw(g, state, Ui.Font(14, false), new Rectangle(m, y + Ui.Px(44), x - 2 * m, Ui.Px(24)), c, Ui.Left);
+                if (AntiCheat.Of(f.About) != "") AntiCheat.Draw(g, f.About, m, y + Ui.Px(70), x - 2 * m);
                 Ui.Fill(g, new RectangleF(x, y + (h - sh) / 2, sw, sh), 16, f.Want ? Ui.Accent : Ui.Pressed, Color.Empty);
                 using (SolidBrush b = new SolidBrush(Color.White)) g.FillEllipse(b, f.Want ? x + sw - Ui.Px(4) - d : x + Ui.Px(4), y + (h - d) / 2, d, d);
             }
@@ -457,7 +481,7 @@ namespace BlazeButtons
                 ModuleFile f = l.Files[n];
                 if (f.Hash == null || f.Gone) return;
                 if (!f.Want && !f.Own && Sheet.Pick(FindForm(), "«" + f.Name + "» не из этой программы. Он сможет всё, что и она.", new string[] { "Доверяю, включить", "Не включать" }, 1) != 0) return;
-                if (!f.Want && !Machine.Agree(FindForm(), f.Name, f.Device)) return;
+                if (!f.Want && (!Machine.Agree(FindForm(), f.Name, f.Device) || !AntiCheat.Agree(FindForm(), f.Name, f.About))) return;
                 l.Choose(f, !f.Want);
                 save();
                 Fresh();

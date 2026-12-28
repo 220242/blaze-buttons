@@ -389,7 +389,7 @@ namespace BlazeButtons
             m.Say = Say;
             top.Controls.Add(show);
             Controls.AddRange(new Control[] { top, box });
-            Say(Hint);
+            Tip();
         }
 
         void Tap(Point p)
@@ -402,7 +402,14 @@ namespace BlazeButtons
             if (part == 2) Edit();
         }
 
-        void Saved() { save(); monitor.SaveSoon(); box.Fit(); Say(Hint); }
+        void Saved() { save(); monitor.SaveSoon(); box.Fit(); Tip(); }
+
+        // Узнать DirectX или Vulkan можно, только открыв процесс игры на чтение, как это делают и читы.
+        void Tip()
+        {
+            if (settings.Shows("api")) Say("Античит: показатель «DirectX / Vulkan» читает список библиотек игры. Для сетевых игр его лучше убрать из пресета.", Ui.Warn);
+            else Say(Hint);
+        }
 
         void Create()
         {

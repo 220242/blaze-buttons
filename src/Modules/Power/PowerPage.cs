@@ -7,11 +7,11 @@ using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Мощность")]
-[assembly: AssemblyDescription("Пресеты ватт, предел температуры и андервольт для Ryzen через драйвер PawnIO")]
+[assembly: AssemblyDescription("Пресеты ватт, предел температуры и андервольт для Ryzen через драйвер PawnIO. Античит: некоторые, например FACEIT, не запускали игру, пока в системе есть драйвер PawnIO")]
 [assembly: AssemblyCompany("Blaze Buttons")]
 [assembly: AssemblyTrademark("Acer Nitro Blaze 7")]
-[assembly: AssemblyVersion("5.1.0.0")]
-[assembly: AssemblyFileVersion("5.1.0.0")]
+[assembly: AssemblyVersion("5.2.0.0")]
+[assembly: AssemblyFileVersion("5.2.0.0")]
 
 namespace BlazeButtons.Tuning
 {
@@ -49,6 +49,7 @@ namespace BlazeButtons.Tuning
         readonly IHost host;
         readonly List<PresetTile> tiles = new List<PresetTile>();
         readonly Card editor = new Card();
+        readonly Caption risk = new Caption("Античит: некоторые, например FACEIT, не запускали игру, пока в системе есть драйвер PawnIO", 14, false, Ui.Warn, true);
         readonly Slider sustained, peak, temp, undervolt, undervoltGpu;
         readonly Switch hold = new Switch("Удерживать", "если консоль вернёт свои ватты, поставить мои снова");
         readonly Btn apply, store, rename, delete, reset, fix;
@@ -98,8 +99,12 @@ namespace BlazeButtons.Tuning
             rename = new Btn("Название", Look.Quiet, Rename);
             delete = new Btn("Удалить", Look.Quiet, Delete);
             reset = new Btn("Вернуть заводские", Look.Quiet, Reset);
-            fix = new Btn("Перезапустить от администратора", Look.Primary, delegate { if (!admin) host.RestartAsAdmin(this); else using (Process.Start(DriverPage)) { } });
-            Controls.AddRange(new Control[] { editor, apply, store, rename, delete, reset, fix });
+            fix = new Btn("Перезапустить от администратора", Look.Primary, delegate
+            {
+                if (!admin) { host.RestartAsAdmin(this); return; }
+                if (Sheet.Pick(FindForm(), "Драйвер PawnIO работает постоянно, даже когда программа закрыта. Некоторые античиты, например FACEIT, не запускали с ним игру. Поможет удаление драйвера.", new string[] { "Понимаю, открыть сайт", "Отмена" }, 1) == 0) using (Process.Start(DriverPage)) { }
+            });
+            Controls.AddRange(new Control[] { risk, editor, apply, store, rename, delete, reset, fix });
             BuildTiles();
             Edited();
             Ready();
@@ -116,6 +121,7 @@ namespace BlazeButtons.Tuning
                 int x0 = i * (width + gap) / n, x1 = (i + 1) * (width + gap) / n - gap;
                 Put(tiles[i], x0, y, x1 - x0, th);
             }
+            Put(risk, Ui.Px(200), Ui.Px(14), Math.Max(0, width - Ui.Px(200) - Ui.Px(290)), Ui.Px(44));
             y += th + gap;
             int bh = Ui.Px(50), by = height - Ui.Px(Foot) - bh, eh = by - gap - y, m = Ui.Px(24), pad = Ui.Px(12), hh = Ui.Px(56);
             Put(editor, 0, y, width, eh);

@@ -10,16 +10,17 @@ using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Макросы")]
-[assembly: AssemblyDescription("Цепочки нажатий на одну кнопку, запись с клавиатуры, скрипты в духе UOPilot")]
+[assembly: AssemblyDescription("Цепочки нажатий на одну кнопку, запись с клавиатуры, скрипты в духе UOPilot. Античит: в сетевых играх макросы и скрипты часто запрещены, за них могут заблокировать аккаунт")]
 [assembly: AssemblyCompany("Blaze Buttons")]
-[assembly: AssemblyVersion("5.1.0.0")]
-[assembly: AssemblyFileVersion("5.1.0.0")]
+[assembly: AssemblyVersion("5.2.0.0")]
+[assembly: AssemblyFileVersion("5.2.0.0")]
 
 namespace BlazeButtons.Macros
 {
     public class MacrosSettings
     {
         public List<Macro> Macros { get; set; }
+        public int Warned { get; set; }      // с каким предупреждением об античитах согласились: 1 макросы, 2 ещё и скрипты
         public bool? KeepNote { get; set; }   // надпись держится, пока макрос идёт
     }
 
@@ -74,6 +75,21 @@ namespace BlazeButtons.Macros
 
         internal void Save() { Host.Save(Settings); }
 
+        static int Risk(Macro m) { return m.Script == null ? 1 : 2; }
+
+        // Предупреждение показываем один раз для макросов и один раз для скриптов.
+        internal bool Agree(Form owner, Macro m)
+        {
+            int risk = Risk(m);
+            if (Settings.Warned >= risk) return true;
+            string text = risk == 1 ? "Макрос нажимает клавиши за вас. В сетевых играх это часто запрещено: античит может принять его за чит, а аккаунт заблокируют."
+                : "Скрипт сам смотрит на экран и нажимает клавиши, как бот. В сетевых играх риск блокировки аккаунта ещё выше, чем у обычных макросов.";
+            if (Sheet.Pick(owner, text, new string[] { "Понимаю", "Отмена" }, 1) != 0) return false;
+            Settings.Warned = risk;
+            Save();
+            return true;
+        }
+
         // Правка в редакторе не должна менять уже идущий макрос.
         Macro Copy(string id)
         {
@@ -92,6 +108,7 @@ namespace BlazeButtons.Macros
 
         internal void Toggle(Macro m, bool test)
         {
+            if (Settings.Warned < Risk(m)) throw new UserException("сначала прочитайте предупреждение об античитах: откройте «" + m.Name + "» на странице «Макросы»");
             Playing mine = new Playing();
             mine.Macro = m; mine.Test = test;
             lock (gate)
@@ -197,6 +214,7 @@ namespace BlazeButtons.Macros
         readonly MacrosView view = new MacrosView();
         readonly ScrollBox box;
         readonly Card card = new Card();
+        readonly Caption risk = new Caption("Античит: в сетевых играх макросы и скрипты часто запрещены, за них могут заблокировать аккаунт", 14, false, Ui.Warn, true);
         readonly Switch keep = new Switch("Надпись, пока макрос идёт", "остаётся на экране до его конца, место то же, что у остальных надписей");
         List<Macro> Macros { get { return module.Settings.Macros; } }
 
@@ -211,13 +229,14 @@ namespace BlazeButtons.Macros
                 int n = view.At(p, out assign);
                 if (n < 0) return;
                 if (n == Macros.Count) New(null);
+                else if (!module.Agree(FindForm(), Macros[n])) return;
                 else if (assign) Assign(FindForm(), Macros[n]);
                 else Edit(Macros[n]);
             };
             keep.Checked = module.Settings.KeepNote == true;
             keep.Changed += delegate { module.Settings.KeepNote = keep.Checked; module.Save(); };
             card.Controls.Add(keep);
-            Controls.AddRange(new Control[] { card, box });
+            Controls.AddRange(new Control[] { risk, card, box });
             module.Host.ButtonsChanged += delegate { box.Fit(); };
             Say(Tip);
         }
@@ -225,6 +244,7 @@ namespace BlazeButtons.Macros
         protected override void Arrange(int width, int height)
         {
             int y = Ui.Px(Top0), h = Ui.Px(84), m = Ui.Px(24);
+            Put(risk, Ui.Px(230), Ui.Px(14), width - Ui.Px(230), Ui.Px(44));
             Put(card, 0, y, width, h);
             Put(keep, m, Ui.Px(8), width - 2 * m, h - Ui.Px(16));
             y += h + Ui.Px(Gap);
@@ -247,6 +267,7 @@ namespace BlazeButtons.Macros
             Macro m = i == 2 ? Macro.New("Автокликер", 0, new MacroStep("mouse", "left", 0), new MacroStep("wait", "", 100)) :
                 i == 3 ? Macro.New("Держать W", 0, new MacroStep("down", "W", 0), new MacroStep("wait", "", 1000)) : Macro.New(name, 1);
             if (i == 4) { m.Name = "Скрипт " + (Macros.Count + 1); m.Script = ScriptEditor.Example; }
+            if (!module.Agree(module.Host.Window, m)) return;
             Macros.Add(m);
             module.Save();
             if (assignTo != null) module.Host.Assign(assignTo, "macro", m.Id);

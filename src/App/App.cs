@@ -11,8 +11,8 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Blaze Buttons")]
-[assembly: AssemblyVersion("5.2.0.0")]
-[assembly: AssemblyFileVersion("5.2.0.0")]
+[assembly: AssemblyVersion("5.3.0.0")]
+[assembly: AssemblyFileVersion("5.3.0.0")]
 
 namespace BlazeButtons
 {
@@ -128,9 +128,10 @@ namespace BlazeButtons
             {
                 int i = Sheet.Pick(this, "Вывод оверлея данных", MonitorSettings.Outputs, config.Monitor.Output);
                 if (i < 0) return;
+                if (i == 2 && config.Monitor.Output != 2 && Sheet.Pick(this, "RTSS встраивается в саму игру. Античит может не пустить в игру или принять его за чит.", new string[] { "Понимаю, через RTSS", "Отмена" }, 1) != 0) return;
                 config.Monitor.Output = i; options.Output.Text = MonitorSettings.Outputs[i];
                 Save(); monitor.OutputChanged();
-                options.Say(i == 0 ? "Обычно это окно поверх игры, а если игра его закрывает и запущен RTSS, то через него." : i == 1 ? "Всегда окно поверх игры." :
+                options.Say(i == 0 ? "Обычно это окно поверх игры, а если игра его закрывает и запущен RTSS, то через него. RTSS может не понравиться античиту." : i == 1 ? "Всегда окно поверх игры." :
                     Rtss.Running() ? "RTSS найден. Место текста на экране задаётся в нём." : "RTSS не запущен: это отдельная программа RivaTuner Statistics Server. Пока оверлей выводится окном.", i == 2 && !Rtss.Running() ? Ui.Warn : Ui.Good);
             };
             options.Low.Text = LowName(config.LowBattery.Value);

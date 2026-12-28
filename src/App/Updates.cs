@@ -331,17 +331,17 @@ namespace BlazeButtons
         {
             public List<CatalogItem> Items = new List<CatalogItem>();
             public Func<CatalogItem, string> Can, Have;
-            int Row { get { return Ui.Px(92); } }
-            public override int Need(int width) { return Math.Max(1, Items.Count) * Row; }
-            public int At(Point p) { int n = p.Y / Row; return n < Items.Count ? n : -1; }
+            int Row(int i) { return Ui.Px(92 + (i < Items.Count && AntiCheat.Of(Items[i].about) != "" ? AntiCheat.Line : 0)); }
+            public override int Need(int width) { int y = 0; for (int i = 0; i < Math.Max(1, Items.Count); i++) y += Row(i); return y; }
+            public int At(Point p) { for (int i = 0, y = 0; i < Items.Count; i++) if (p.Y < (y += Row(i))) return i; return -1; }
 
             protected override void Draw(Graphics g)
             {
-                int m = Ui.Px(22), h = Row - Ui.Px(12), bw = Ui.Px(150);
-                for (int i = 0; i < Items.Count; i++)
+                int m = Ui.Px(22), bw = Ui.Px(150), bh = Ui.Px(48);
+                for (int i = 0, y = 0; i < Items.Count; y += Row(i++))
                 {
                     CatalogItem c = Items[i];
-                    int y = i * Row;
+                    int h = Row(i) - Ui.Px(12);
                     string can = Can(c);
                     bool act = can == "Установить" || can == "Обновить";
                     if (can == "Установлен") can = "Удалить";
@@ -349,8 +349,9 @@ namespace BlazeButtons
                     int w = Width - bw - 3 * m;
                     Ui.Draw(g, c.name, Ui.Font(18, true), new Rectangle(m, y + Ui.Px(12), w - Ui.Px(300), Ui.Px(28)), Ui.Text, Ui.Left);
                     Ui.Draw(g, (c.Source ?? (string.IsNullOrEmpty(c.author) ? "автор не указан" : c.author)) + " · " + (can == "Обновить" && Have(c) != null ? Have(c) + " → " : "") + c.version, Ui.Font(14, false), new Rectangle(m + w - Ui.Px(290), y + Ui.Px(12), Ui.Px(290), Ui.Px(28)), Ui.Faint, Ui.Right);
-                    Ui.Draw(g, Machine.About(c.device, c.about ?? ""), Ui.Font(14, false), new Rectangle(m, y + Ui.Px(44), w, Ui.Px(24)), Ui.Dim, Ui.Left);
-                    Rectangle b = new Rectangle(Width - m - bw, y + Ui.Px(16), bw, h - Ui.Px(32));
+                    Ui.Draw(g, Machine.About(c.device, AntiCheat.Rest(c.about)), Ui.Font(14, false), new Rectangle(m, y + Ui.Px(44), w, Ui.Px(24)), Ui.Dim, Ui.Left);
+                    if (AntiCheat.Of(c.about) != "") AntiCheat.Draw(g, c.about, m, y + Ui.Px(70), w);
+                    Rectangle b = new Rectangle(Width - m - bw, y + (h - bh) / 2, bw, bh);
                     Ui.Fill(g, b, 12, act ? Ui.Accent : Ui.Raised, Color.Empty);
                     Ui.Draw(g, can, Ui.Font(15, true), b, act ? Color.White : Ui.Dim, Ui.Center);
                 }
@@ -495,11 +496,18 @@ namespace BlazeButtons
             int n = i.Official && can == "Установить" ? 0 : Sheet.Pick(this, what, new string[] { can, i.Official ? "История изменений" : "Открыть страницу модуля", "Отмена" }, i.Official ? 0 : 2);
             if (n == 1) OpenPage(i);
             if (n != 0 || !Machine.Agree(this, i.name, i.device)) return;
+            if (AntiCheat.Of(i.about) != loader.Known(i.file) && !AntiCheat.Agree(this, i.name, i.about)) return;
             Tell("Загружаю «" + i.name + "»…", Ui.Dim);
             Work(delegate
             {
                 byte[] b = Updates.Module(i);
-                return delegate { loader.Install(i, b); changed(); view.Invalidate(); Tell("«" + i.name + "» установлен. Заработает после перезапуска программы.", Ui.Good); };
+                return delegate
+                {
+                    loader.Install(i, b); changed(); view.Invalidate();
+                    // Автор мог написать об античите в файле, но забыть в каталоге.
+                    string risk = AntiCheat.Of(i.about) == "" ? loader.Known(i.file) : "";
+                    Tell("«" + i.name + "» установлен. Заработает после перезапуска программы." + (risk == "" ? "" : " Античит: " + risk), risk == "" ? Ui.Good : Ui.Warn);
+                };
             });
         }
 
