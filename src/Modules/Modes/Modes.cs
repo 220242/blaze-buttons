@@ -9,8 +9,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Режимы консоли")]
 [assembly: AssemblyDescription("Надпись при смене режима кнопкой консоли, свои названия режимов")]
 [assembly: AssemblyCompany("Blaze Buttons")]
-[assembly: AssemblyVersion("5.0.0.0")]
-[assembly: AssemblyFileVersion("5.0.0.0")]
+[assembly: AssemblyVersion("5.0.2.0")]
+[assembly: AssemblyFileVersion("5.0.2.0")]
 
 namespace BlazeButtons.Modes
 {

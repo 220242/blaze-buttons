@@ -26,6 +26,7 @@ namespace BlazeButtons
         public bool Own;          // собран вместе с программой
         public bool Want;         // включён в настройках
         public bool Fresh;        // поставлен или обновлён из каталога, ждёт перезапуска
+        public bool Gone;         // файл удалён, но модуль работает до перезапуска
         public bool Running, Changed;   // Changed: разрешали другой файл
         public byte[] Bytes;
         public Module Module;
@@ -39,6 +40,7 @@ namespace BlazeButtons
         public readonly List<ModuleFile> Files = new List<ModuleFile>();
         readonly List<ModuleChoice> choices;
         readonly string folder;
+        readonly Dictionary<string, string> known;   // свои модули этой сборки и их SHA-256
         static readonly Dictionary<string, Assembly> loaded = new Dictionary<string, Assembly>(StringComparer.OrdinalIgnoreCase);
 
         public string Folder { get { return folder; } }
@@ -54,16 +56,39 @@ namespace BlazeButtons
             };
         }
 
-        // Список «имя=SHA-256» вшит в программу при сборке: по нему свои модули отличаются от чужих и подменённых.
-        public static Dictionary<string, string> OwnHashes()
+        // Список своих модулей вшит в программу при сборке: файл, SHA-256, название, описание через табуляцию.
+        // По нему свои модули отличаются от чужих и подменённых, и по нему же их можно скачать из выпуска по одному.
+        public static List<CatalogItem> OwnItems()
         {
-            Dictionary<string, string> r = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            List<CatalogItem> r = new List<CatalogItem>();
             using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("modules.txt"))
                 if (s != null)
                     using (StreamReader t = new StreamReader(s))
-                        for (string l = t.ReadLine(); l != null; l = t.ReadLine()) { string[] p = l.Split('='); if (p.Length == 2) r[p[0].Trim()] = p[1].Trim(); }
+                        for (string l = t.ReadLine(); l != null; l = t.ReadLine())
+                        {
+                            string[] p = l.Split('\t');
+                            if (p.Length != 4) continue;
+                            CatalogItem i = new CatalogItem();
+                            i.file = p[0]; i.sha256 = p[1]; i.name = p[2]; i.about = p[3];
+                            i.author = "встроенный"; i.version = Updates.Current.ToString(); i.api = ModuleHost.Version;
+                            i.url = "https://github.com/" + Updates.Repo + "/releases/download/v" + Updates.Current + "/" + i.file;
+                            i.page = "https://github.com/" + Updates.Repo;
+                            r.Add(i);
+                        }
+            r.Sort(delegate(CatalogItem a, CatalogItem b) { return Place(a.file) - Place(b.file); });
             return r;
         }
+
+        static Dictionary<string, string> OwnHashes()
+        {
+            Dictionary<string, string> r = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (CatalogItem i in OwnItems()) r[i.file] = i.sha256;
+            return r;
+        }
+
+        // Свой ли это модуль: файл именно той сборки, которую знает программа.
+        public bool Own(CatalogItem i) { return Own(i.file, i.sha256); }
+        bool Own(string file, string hash) { string h; return hash != null && known.TryGetValue(file, out h) && Same(h, hash); }
 
         public static string HashOf(byte[] b) { using (SHA256 h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(b)).Replace("-", "").ToLowerInvariant(); }
 
@@ -71,15 +96,14 @@ namespace BlazeButtons
 
         public ModuleLoader(string dir, List<ModuleChoice> saved, Dictionary<string, string> own)
         {
-            folder = dir; choices = saved;
+            folder = dir; choices = saved; known = own;
             if (!Directory.Exists(dir)) return;
             foreach (string path in Directory.GetFiles(dir, "*.dll"))
             {
                 ModuleFile f = new ModuleFile();
                 f.File = Path.GetFileName(path);
                 Read(f, path);
-                string known;
-                f.Own = f.Hash != null && own.TryGetValue(f.File, out known) && known == f.Hash;
+                f.Own = Own(f.File, f.Hash);
                 ModuleChoice c = choices.Find(delegate(ModuleChoice x) { return Same(x.File, f.File); });
                 f.Want = c == null ? f.Own : c.On && (f.Own || c.Hash == f.Hash);
                 f.Changed = !f.Own && c != null && c.On && c.Hash != f.Hash;
@@ -105,10 +129,11 @@ namespace BlazeButtons
         // Что можно сделать с модулем из каталога.
         public string Can(CatalogItem i)
         {
-            if (Taken(i.file)) return "Встроен";
+            if (Taken(i.file) && !Own(i)) return "Встроен";
             if (i.api > ModuleHost.Version) return "Не подходит";
             ModuleFile f = Files.Find(delegate(ModuleFile x) { return Same(x.File, i.file); });
-            if (f == null) return "Установить";
+            if (f == null || f.Gone) return "Установить";
+            if (Own(i)) return Same(f.Hash, i.sha256) ? "Установлен" : "Обновить";
             Version have, there;
             return f.Hash != i.sha256.ToLowerInvariant() && Updates.TryVersion(i.version, out there) && (!Updates.TryVersion(f.Version, out have) || there > have) ? "Обновить" : "Установлен";
         }
@@ -116,23 +141,37 @@ namespace BlazeButtons
         // Файл уже проверен по каталогу, и человек согласился его поставить. Работать он начнёт после перезапуска.
         public void Install(string file, byte[] bytes)
         {
-            if (Taken(file)) throw new UserException("это имя занято встроенным модулем");
+            if (Taken(file) && !Own(file, HashOf(bytes))) throw new UserException("это имя занято встроенным модулем");
             Directory.CreateDirectory(folder);
             string path = Path.Combine(folder, file), tmp = path + ".tmp";
             File.WriteAllBytes(tmp, bytes);
             if (File.Exists(path)) File.Replace(tmp, path, null); else File.Move(tmp, path);
             ModuleFile f = Files.Find(delegate(ModuleFile x) { return Same(x.File, file); });
             if (f == null) { f = new ModuleFile(); f.File = file; Files.Add(f); }
-            f.Problem = "";
+            f.Problem = ""; f.Gone = false;
             Read(f, path);
+            f.Own = Own(file, f.Hash);
             f.Fresh = true;
             Choose(f, true);
             Log.Write("МОДУЛЬ", file + " " + f.Version + ": установлен из каталога");
         }
 
+        // Удаляет только файл. Настройки в data остаются, работающий модуль доработает до перезапуска.
+        public void Remove(string file)
+        {
+            ModuleFile f = Files.Find(delegate(ModuleFile x) { return Same(x.File, file) && !x.Gone; });
+            if (f == null) return;
+            File.Delete(Path.Combine(folder, f.File));
+            choices.RemoveAll(delegate(ModuleChoice x) { return x == null || Same(x.File, f.File); });
+            f.Want = f.Fresh = f.Changed = false; f.Problem = "";
+            if (f.Running) f.Gone = true; else Files.Remove(f);
+            Log.Write("МОДУЛЬ", f.File + " " + f.Version + ": удалён");
+        }
+
         static bool Same(string a, string b) { return string.Equals(a, b, StringComparison.OrdinalIgnoreCase); }
         static string Or(string s, string other) { return string.IsNullOrEmpty(s) || s.Trim().Length == 0 ? other : s.Trim(); }
-        static int Place(ModuleFile f) { int i = f.Own ? Array.IndexOf(Order, Path.GetFileNameWithoutExtension(f.File)) : -1; return i < 0 ? Order.Length : i; }
+        static int Place(ModuleFile f) { return f.Own ? Place(f.File) : Order.Length; }
+        static int Place(string file) { int i = Array.FindIndex(Order, delegate(string o) { return Same(o, Path.GetFileNameWithoutExtension(file)); }); return i < 0 ? Order.Length : i; }
 
         public void Choose(ModuleFile f, bool on)
         {
@@ -314,6 +353,7 @@ namespace BlazeButtons
         static string State(ModuleFile f, out Color c)
         {
             c = Ui.Warn;
+            if (f.Gone) return "Удалён, исчезнет после перезапуска программы. Настройки останутся.";
             if (f.Problem != "") return "Не работает: " + f.Problem;
             if (f.Changed) return "Файл изменился после того, как вы его разрешили. Включите снова, если доверяете ему.";
             if (f.Fresh && f.Want && f.Running) return "Обновлён, новая версия заработает после перезапуска программы.";
@@ -324,7 +364,7 @@ namespace BlazeButtons
 
         protected override void Draw(Graphics g)
         {
-            if (Files.Count == 0) { Ui.Draw(g, "Папка modules рядом с программой пуста.", Ui.Font(16, false), new Rectangle(0, 0, Width, Ui.Px(80)), Ui.Dim, Ui.Center); return; }
+            if (Files.Count == 0) { Ui.Draw(g, "Модулей нет. Поставить любой можно из «Каталога».", Ui.Font(16, false), new Rectangle(0, 0, Width, Ui.Px(80)), Ui.Dim, Ui.Center); return; }
             int m = Ui.Px(22), h = Row - Ui.Px(12), sw = Ui.Px(56), sh = Ui.Px(32);
             for (int i = 0; i < Files.Count; i++)
             {
@@ -344,7 +384,7 @@ namespace BlazeButtons
 
     class ModulesPage : Page
     {
-        const string Tip = "Новые модули есть в «Каталоге». Свой: положите .dll в папку modules, подробнее в docs\\modules.md.";
+        const string Tip = "Поставить и удалить модуль можно в «Каталоге». Свой: положите .dll в папку modules, подробнее в docs\\modules.md.";
         readonly ModuleLoader loader;
         readonly ModulesView view = new ModulesView();
         readonly ScrollBox box;
@@ -361,7 +401,7 @@ namespace BlazeButtons
                 int n = view.At(p);
                 if (n < 0) return;
                 ModuleFile f = l.Files[n];
-                if (f.Hash == null) return;
+                if (f.Hash == null || f.Gone) return;
                 if (!f.Want && !f.Own && Sheet.Pick(FindForm(), "«" + f.Name + "» не из этой программы. Он сможет всё, что и она.", new string[] { "Доверяю, включить", "Не включать" }, 1) != 0) return;
                 l.Choose(f, !f.Want);
                 save();

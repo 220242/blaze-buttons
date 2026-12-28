@@ -220,6 +220,7 @@ namespace BlazeButtons
                 foreach (KeyValuePair<string, byte[]> f in files)
                 {
                     string to = f.Key == "BlazeButtons.exe" ? exe : Path.Combine(home, f.Key.Replace('/', Path.DirectorySeparatorChar));
+                    if (f.Key.StartsWith("modules/", StringComparison.OrdinalIgnoreCase) && !File.Exists(to)) continue;   // модуль удалили или не ставили, обновление его не навязывает
                     string back = null;
                     if (File.Exists(to))
                     {
@@ -287,7 +288,7 @@ namespace BlazeButtons
         }
     }
 
-    // Модули из каталога на GitHub: установить или обновить.
+    // Свои модули из выпуска и сторонние из каталога: каждый ставится, обновляется и удаляется отдельно.
     sealed class CatalogForm : FullForm
     {
         class View : ScrollView
@@ -309,6 +310,7 @@ namespace BlazeButtons
                     int y = i * Row;
                     string can = Can(c);
                     bool act = can == "Установить" || can == "Обновить";
+                    if (can == "Установлен") can = "Удалить";
                     Ui.Fill(g, new RectangleF(0, y, Width, h), 16, Ui.Card, Color.Empty);
                     int w = Width - bw - 3 * m;
                     Ui.Draw(g, c.name, Ui.Font(18, true), new Rectangle(m, y + Ui.Px(12), w - Ui.Px(300), Ui.Px(28)), Ui.Text, Ui.Left);
@@ -326,6 +328,7 @@ namespace BlazeButtons
         readonly Btn done;
         readonly ModuleLoader loader;
         readonly Action changed;
+        const string Tip = "Модули скачиваются с GitHub по одному. При удалении настройки модуля остаются.";
         bool busy;
 
         public CatalogForm(ModuleLoader l, Action installed)
@@ -333,11 +336,12 @@ namespace BlazeButtons
             loader = l; changed = installed;
             Head.Text = "Каталог модулей";
             view.Can = l.Can;
+            view.Items = ModuleLoader.OwnItems();
             box = new ScrollBox(view);
             box.Tapped += delegate(Point p) { int n = view.At(p); if (n >= 0) Take(view.Items[n]); };
             done = new Btn("Назад", Look.Normal, Close);
             Controls.Add(box); Controls.Add(done);
-            Tell("Список берётся из репозитория программы на GitHub.", Ui.Dim);
+            Tell(Tip, Ui.Dim);
         }
 
         protected override void OnShown(EventArgs e)
@@ -346,7 +350,8 @@ namespace BlazeButtons
             Work(delegate
             {
                 List<CatalogItem> got = Updates.Catalog();
-                return delegate { view.Items = got; view.Empty = "В каталоге пока нет модулей."; box.Fit(); };
+                got.RemoveAll(delegate(CatalogItem i) { return loader.Can(i) == "Встроен"; });
+                return delegate { view.Items = ModuleLoader.OwnItems(); view.Items.AddRange(got); view.Empty = "В каталоге пока нет модулей."; box.Fit(); };
             });
         }
 
@@ -372,8 +377,23 @@ namespace BlazeButtons
         void Take(CatalogItem i)
         {
             string can = loader.Can(i);
-            if (busy || (can != "Установить" && can != "Обновить")) return;
-            int n = Sheet.Pick(this, "«" + i.name + "» сможет всё, что и сама программа. Автор: " + (string.IsNullOrEmpty(i.author) ? "не указан" : i.author), new string[] { can, "Открыть страницу модуля", "Отмена" }, 2);
+            if (busy) return;
+            if (can == "Установлен")
+            {
+                if (Sheet.Pick(this, "Удалить модуль «" + i.name + "»? Его настройки останутся, поставить снова можно здесь же.", new string[] { "Удалить", "Отмена" }, 1) != 0) return;
+                try { loader.Remove(i.file); }
+                catch (Exception e)
+                {
+                    if (!(e is IOException) && !(e is UnauthorizedAccessException)) throw;
+                    Log.Write("ОШИБКА", "Модуль " + i.file + " не удалён: " + e.Message);
+                    Tell("Не получилось удалить: " + e.Message, Ui.Warn);
+                    return;
+                }
+                changed(); view.Invalidate(); Tell("«" + i.name + "» удалён. Исчезнет после перезапуска программы.", Ui.Good);
+                return;
+            }
+            if (can != "Установить" && can != "Обновить") return;
+            int n = loader.Own(i) ? 0 : Sheet.Pick(this, "«" + i.name + "» сможет всё, что и сама программа. Автор: " + (string.IsNullOrEmpty(i.author) ? "не указан" : i.author), new string[] { can, "Открыть страницу модуля", "Отмена" }, 2);
             if (n == 1 && Updates.Trusted(i.page)) using (Process.Start(i.page)) { }
             else if (n == 1) Tell("У модуля нет своей страницы.", Ui.Warn);
             if (n != 0) return;

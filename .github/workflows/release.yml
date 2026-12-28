@@ -29,7 +29,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Выпуск мог быть уже создан на сайте вместе с тегом: тогда только добавляем архив.
+          # Выпуск мог быть уже создан на сайте вместе с тегом: тогда только добавляем файлы.
+          # Модули лежат и в архиве, и отдельно: программа скачивает их по одному и сверяет с суммами, вшитыми в эту же сборку.
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
             gh release create "$GITHUB_REF_NAME" --title "Blaze Buttons ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag
-          gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/out/BlazeButtons.zip" --clobber
+          gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/out/BlazeButtons.zip" "$RUNNER_TEMP"/out/BlazeButtons/modules/*.dll --clobber

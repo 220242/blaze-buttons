@@ -44,7 +44,7 @@ namespace BlazeButtons
             Directory.CreateDirectory(Path.Combine(home, "modules"));
             File.WriteAllText(exe, "старая"); File.WriteAllText(Path.Combine(home, "modules/Macros.dll"), "старый модуль"); File.WriteAllText(Path.Combine(home, "modules/Other.dll"), "чужой"); File.WriteAllText(Path.Combine(home, "config.json"), "мои настройки");
             byte[] app = File.ReadAllBytes(Path.Combine(here, "BlazeButtons.exe")), mod = File.ReadAllBytes(Path.Combine(here, "modules/Macros.dll"));
-            byte[] zip = Zip("BlazeButtons/", new byte[0], "BlazeButtons/BlazeButtons.exe", app, "BlazeButtons/modules/Macros.dll", mod, "BlazeButtons/docs/screens/a.png", mod, "BlazeButtons/README.md", mod);
+            byte[] zip = Zip("BlazeButtons/", new byte[0], "BlazeButtons/BlazeButtons.exe", app, "BlazeButtons/modules/Macros.dll", mod, "BlazeButtons/docs/screens/a.png", mod, "BlazeButtons/README.md", mod, "BlazeButtons/modules/Power.dll", mod);
             string digest = "sha256:" + ModuleLoader.HashOf(zip), tag = "v5.1", files = "[{\"name\":\"other.txt\"},{\"name\":\"BlazeButtons.zip\",\"digest\":\"DIGEST\",\"browser_download_url\":\"https://github.com/x/y/BlazeButtons.zip\"}]";
             Dictionary<string, byte[]> web = new Dictionary<string, byte[]>();
             Updates.Get = delegate(string url, int most) { byte[] b; if (!web.TryGetValue(url, out b)) throw new UserException("нет связи"); return b; };
@@ -64,6 +64,7 @@ namespace BlazeButtons
             Check(Updates.Install(home, exe, new Version(4, 9, 0)) == Updates.Current, "установка");
             Check(File.ReadAllBytes(exe).Length == app.Length && File.ReadAllBytes(Path.Combine(home, "modules/Macros.dll")).Length == mod.Length && File.ReadAllText(Path.Combine(home, "modules/Other.dll")) == "чужой" && File.ReadAllText(Path.Combine(home, "config.json")) == "мои настройки"
                 && File.ReadAllText(Path.Combine(home, "data/previous/BlazeButtons.exe")) == "старая" && File.ReadAllText(Path.Combine(home, "data/previous/modules/Macros.dll")) == "старый модуль" && !File.Exists(Updates.Ready(home)), "новые файлы на месте, прежние сохранены, чужое не тронуто");
+            Check(!File.Exists(Path.Combine(home, "modules/Power.dll")), "обновление не возвращает удалённый модуль");
             Updates.Fetch(r, home); Check(Why(delegate { Updates.Install(home, exe, Updates.Current); }).Contains("уже стоит") && !File.Exists(Updates.Ready(home)), "ту же версию не ставим");
             Updates.Fetch(r, home); File.WriteAllBytes(Updates.Ready(home), mod); Check(Why(delegate { Updates.Install(home, exe, new Version(1, 0, 0)); }).Contains("изменился"), "архив подменили на диске");
             // Место занято папкой: установка срывается посередине и всё возвращает.
@@ -87,7 +88,7 @@ namespace BlazeButtons
             // Каталог
             string hash = ModuleLoader.HashOf(mod), item = "{\"file\":\"FILE\",\"name\":\"Т\",\"version\":\"VER\",\"api\":API,\"url\":\"https://github.com/m.dll\",\"sha256\":\"" + hash + "\"}";
             Func<string, string, string, string> one = delegate(string f, string ver, string a) { return item.Replace("FILE", f).Replace("VER", ver).Replace("API", a); };
-            web[list] = Encoding.UTF8.GetBytes("{\"modules\":[" + one("New.dll", "9.0", "1") + "," + one("../x.dll", "1.0", "1") + "," + one("Bad.dll", "x", "1") + ",null," + one("Macros.dll", "9.0", "1") + "," + one("Far.dll", "1.0", "2") + "," + one("Url.dll", "1.0", "1").Replace("github.com", "evil.ru") + "]}");
+            web[list] = Encoding.UTF8.GetBytes("{\"modules\":[" + one("New.dll", "9.0", "1") + "," + one("../x.dll", "1.0", "1") + "," + one("Bad.dll", "x", "1") + ",null," + one("Macros.dll", "9.0", "1").Replace(hash, ModuleLoader.HashOf(app)) + "," + one("Far.dll", "1.0", "2") + "," + one("Url.dll", "1.0", "1").Replace("github.com", "evil.ru") + "]}");
             List<CatalogItem> c = Updates.Catalog();
             Check(c.Count == 3 && c[0].file == "New.dll", "неверные записи каталога пропущены: " + c.Count);
             List<ModuleChoice> choices = new List<ModuleChoice>();
@@ -101,6 +102,33 @@ namespace BlazeButtons
             Check(Named(l, "New.dll").Want && !Named(l, "New.dll").Own, "после перезапуска модуль включён");
             c[0].sha256 = ModuleLoader.HashOf(app); Check(l.Can(c[0]) == "Обновить", "вышла новая версия модуля");
             c[0].version = "5.0"; Check(l.Can(c[0]) == "Установлен", "старая версия из каталога не предлагается");
+
+            // Свои модули по одному
+            List<CatalogItem> own = ModuleLoader.OwnItems();
+            Check(own.Count == 6 && own[0].file == "Macros.dll" && own[5].file == "Modes.dll" && own.TrueForAll(delegate(CatalogItem i) { return i.name != "" && i.about != "" && Updates.Trusted(i.url) && i.url.EndsWith("/v" + Updates.Current + "/" + i.file); }), "список своих модулей");
+            string bare = Path.Combine(home, "bare");
+            choices = new List<ModuleChoice>();
+            l = new ModuleLoader(bare, choices);
+            Check(l.Files.Count == 0 && own.TrueForAll(delegate(CatalogItem i) { return l.Can(i) == "Установить"; }), "программа без модулей");
+            foreach (CatalogItem i in own) web[i.url] = File.ReadAllBytes(Path.Combine(here, "modules/" + i.file));
+            l.Install(own[2].file, Updates.Module(own[2]));
+            Check(l.Can(own[2]) == "Установлен" && l.Can(own[3]) == "Установить" && l.Files.Count == 1 && l.Files[0].Own, "поставлен только один модуль");
+            foreach (CatalogItem i in own)
+            {
+                Version mv;
+                ModuleFile mf = Named(new ModuleLoader(Path.Combine(here, "modules"), new List<ModuleChoice>()), i.file);
+                Check(mf.Own && mf.Name == i.name && mf.About == i.about && Updates.TryVersion(mf.Version, out mv) && mv == Updates.Current, "сведения и версия " + i.file + ": " + mf.Version);
+            }
+            l = new ModuleLoader(bare, choices);
+            Check(l.Files[0].Want && l.Files[0].Own, "свой модуль из выпуска работает как встроенный");
+            l.Choose(l.Files[0], false); l.Files[0].Running = true; l.Remove(own[2].file);
+            Check(l.Files[0].Gone && l.Can(own[2]) == "Установить" && choices.Count == 0 && !File.Exists(Path.Combine(bare, own[2].file)), "удалён, доработает до перезапуска");
+            l.Install(own[2].file, Updates.Module(own[2])); Check(!l.Files[0].Gone && l.Files[0].Want && l.Files.Count == 1, "поставлен снова");
+            l.Files[0].Running = false; l.Remove(own[2].file); Check(l.Files.Count == 0, "неработающий исчезает сразу");
+            File.WriteAllBytes(Path.Combine(bare, "Bench.dll"), mod); l = new ModuleLoader(bare, choices);
+            Check(l.Can(own[1]) == "Обновить" && !l.Files[0].Own, "чужой файл на месте своего можно заменить настоящим");
+            l.Install("Bench.dll", Updates.Module(own[1])); Check(l.Files[0].Own && l.Can(own[1]) == "Установлен", "настоящий модуль на месте");
+
             web[list] = Encoding.UTF8.GetBytes(File.ReadAllText("catalog.json"));
             int entries = File.ReadAllText("catalog.json").Split(new string[] { "\"file\"" }, StringSplitOptions.None).Length - 1;
             Check(Updates.Catalog().Count == entries, "catalog.json заполнен верно");

@@ -37,7 +37,7 @@ namespace BlazeButtons
             ModuleLoader l = new ModuleLoader(mods, choices);
             Check(l.Files.Count == 8 && l.Files.FindAll(delegate(ModuleFile f) { return f.Own && f.Want; }).Count == 6, "свои модули включены: " + l.Files.Count);
             Check(l.Files[0].File == "Macros.dll" && l.Files[2].File == "Power.dll" && l.Files[5].File == "Modes.dll", "порядок модулей");
-            Check(Named(l, "Macros.dll").Name == "Макросы" && Named(l, "Macros.dll").Version == "5.0.0.0" && Named(l, "Macros.dll").Author == "Blaze Buttons", "сведения о модуле: " + Named(l, "Macros.dll").Name);
+            Check(Named(l, "Macros.dll").Name == "Макросы" && Named(l, "Macros.dll").Version == Updates.Current + ".0" && Named(l, "Macros.dll").Author == "Blaze Buttons", "сведения о модуле: " + Named(l, "Macros.dll").Name);
             ModuleFile broken = Named(l, "Broken.dll"), junk = Named(l, "Junk.dll");
             Check(!broken.Own && !broken.Want && !junk.Want, "сторонние выключены");
             l.Choose(broken, true); l.Choose(junk, true);

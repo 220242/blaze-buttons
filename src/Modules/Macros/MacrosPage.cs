@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Макросы")]
 [assembly: AssemblyDescription("Цепочки нажатий на кнопку консоли, запись с клавиатуры, скрипты в духе UOPilot")]
 [assembly: AssemblyCompany("Blaze Buttons")]
-[assembly: AssemblyVersion("5.0.0.0")]
-[assembly: AssemblyFileVersion("5.0.0.0")]
+[assembly: AssemblyVersion("5.0.2.0")]
+[assembly: AssemblyFileVersion("5.0.2.0")]
 
 namespace BlazeButtons.Macros
 {
