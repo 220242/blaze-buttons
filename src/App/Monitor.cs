@@ -87,7 +87,7 @@ namespace BlazeButtons
     }
 
     // Оверлей данных. Считает кадры, только пока он включён или они нужны какому-нибудь модулю.
-    sealed class Monitoring : IGameWatch, IDisposable
+    sealed class Monitoring : IGameWatch, ISensors, IDisposable
     {
         readonly MonitorSettings settings;
         readonly Sensors sensors;
@@ -135,6 +135,25 @@ namespace BlazeButtons
         bool IGameWatch.FullScreen { get { return FullScreen(); } }
         public FrameLog Frames { get { return frames; } }
         public void Need(object who, bool on) { if (on ? needs.Add(who) : needs.Remove(who)) { retry = nextDraw = DateTime.MinValue; } }
+        // Показатели для модулей, например для виджетов. Игровых здесь нет: без оверлея кадры не считаются.
+        static readonly string[] OfGame = { "fps", "low", "frame", "api", "graph" };
+        readonly Dictionary<object, string[]> asked = new Dictionary<object, string[]>();
+        IList<Metric> ISensors.All { get { return Array.FindAll(Metric.All, delegate(Metric m) { return Array.IndexOf(OfGame, m.Id) < 0; }); } }
+        Sample ISensors.Now { get { return Now; } }
+        void ISensors.Need(object who, params string[] ids)
+        {
+            if (ids == null || ids.Length == 0) asked.Remove(who);
+            else { if (!asked.ContainsKey(who)) nextDraw = DateTime.MinValue; asked[who] = ids; }
+        }
+
+        // Нужен ли показатель оверлею, открытой странице или модулю.
+        bool Wanted(bool data, params string[] ids)
+        {
+            if (data && settings.Shows(ids)) return true;
+            foreach (string[] l in asked.Values) foreach (string id in l) if (Array.IndexOf(ids, id) >= 0) return true;
+            return false;
+        }
+
         public void AddNote(Func<GameNote> note) { notes.Add(note); }
         public void Flash(string text, Color c, int seconds) { flash = text; flashColor = c; flashUntil = DateTime.UtcNow.AddSeconds(seconds); nextDraw = DateTime.MinValue; }
 
@@ -178,9 +197,9 @@ namespace BlazeButtons
             long t = now.ToFileTimeUtc();
             if (now >= saveAt) { saveAt = DateTime.MaxValue; save(); }
             bool need = settings.On || needs.Count > 0;
-            bool data = settings.On || Watched;
-            if (power != null) power.Watch(this, data && settings.Shows("cputemp", "cpuw", "limit"));
-            sensors.Voltage = Watched || settings.Shows("batv");
+            bool shown = settings.On || Watched, data = shown || asked.Count > 0;
+            if (power != null) power.Watch(this, Wanted(shown, "cputemp", "cpuw", "limit"));
+            sensors.Voltage = Watched || Wanted(true, "batv");
             if (need && meter == null && now >= retry) Open(now);
             else if (!need && meter != null) { meter.Dispose(); meter = null; Log.Write("FPS", "Счётчик кадров остановлен"); }
             if (need)

@@ -11,8 +11,8 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Blaze Buttons")]
-[assembly: AssemblyVersion("5.5.2.0")]
-[assembly: AssemblyFileVersion("5.5.2.0")]
+[assembly: AssemblyVersion("5.6.0.0")]
+[assembly: AssemblyFileVersion("5.6.0.0")]
 
 namespace BlazeButtons
 {
@@ -178,7 +178,7 @@ namespace BlazeButtons
             Go(0);
             Log.Line += OnLogLine;
             // Окно уже собрано: модули добавляют свои страницы, действия и показатели.
-            Services.Add(console); Services.Add(hub);
+            Services.Add(console); Services.Add(hub); Services.Add(monitor);
             // Окно принадлежит потоку, который первым спросил Handle. Модуль может обратиться сюда из фонового потока
             // ещё до показа окна, и тогда оно перестало бы отвечать. Поэтому создаём его здесь.
             IntPtr mine = Handle;

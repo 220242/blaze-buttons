@@ -98,6 +98,14 @@ namespace BlazeButtons
         public Action<ButtonBinding> Create;
     }
 
+    // Показатели, которые знает программа и её модули. Берётся через host.Find<ISensors>().
+    public interface ISensors
+    {
+        IList<Metric> All { get; }                        // всё, кроме показателей игры: им нужен счётчик кадров, см. IGameWatch
+        Sample Now { get; }                               // последний замер; текст показателя даёт metric.Text(Now)
+        void Need(object who, params string[] ids);       // эти показатели нужны; без ids: больше не нужны. Датчики работают, только пока нужны
+    }
+
     // Подпись под показателями оверлея. Force: показать, даже если оверлей выключен.
     public class GameNote
     {
