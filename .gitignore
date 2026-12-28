@@ -1,0 +1,13 @@
+out/
+bin/
+obj/
+*.exe
+*.dll
+*.user
+.vs/
+logs/
+data/
+config.json
+config-before-*.json
+runs.json
+device-info.txt

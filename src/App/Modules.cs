@@ -1,0 +1,393 @@
+// Загрузка модулей и страница «Модули».
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+
+namespace BlazeButtons
+{
+    // Что человек решил про файл модуля. Hash: какой именно файл он разрешил.
+    public class ModuleChoice
+    {
+        public string File { get; set; }
+        public bool On { get; set; }
+        public string Hash { get; set; }
+    }
+
+    class ModuleFile
+    {
+        public string File, Name, About, Version, Author, Hash, Problem = "";
+        public bool Own;          // собран вместе с программой
+        public bool Want;         // включён в настройках
+        public bool Fresh;        // поставлен или обновлён из каталога, ждёт перезапуска
+        public bool Running, Changed;   // Changed: разрешали другой файл
+        public byte[] Bytes;
+        public Module Module;
+        public ModuleHost Host;
+    }
+
+    class ModuleLoader
+    {
+        // Порядок запуска и страниц своих модулей: «Игра» пользуется «Мощностью», «Меню» обоими.
+        static readonly string[] Order = { "Macros", "Bench", "Power", "Game", "Menu", "Modes" };
+        public readonly List<ModuleFile> Files = new List<ModuleFile>();
+        readonly List<ModuleChoice> choices;
+        readonly string folder;
+        static readonly Dictionary<string, Assembly> loaded = new Dictionary<string, Assembly>(StringComparer.OrdinalIgnoreCase);
+
+        public string Folder { get { return folder; } }
+
+        static ModuleLoader()
+        {
+            // Модули загружаются из памяти, поэтому саму программу и друг друга находят здесь. Имя файла программы может быть любым.
+            AppDomain.CurrentDomain.AssemblyResolve += delegate(object o, ResolveEventArgs e)
+            {
+                string name = new AssemblyName(e.Name).Name;
+                Assembly me = Assembly.GetExecutingAssembly(), a;
+                return name == me.GetName().Name ? me : loaded.TryGetValue(name, out a) ? a : null;
+            };
+        }
+
+        // Список «имя=SHA-256» вшит в программу при сборке: по нему свои модули отличаются от чужих и подменённых.
+        public static Dictionary<string, string> OwnHashes()
+        {
+            Dictionary<string, string> r = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("modules.txt"))
+                if (s != null)
+                    using (StreamReader t = new StreamReader(s))
+                        for (string l = t.ReadLine(); l != null; l = t.ReadLine()) { string[] p = l.Split('='); if (p.Length == 2) r[p[0].Trim()] = p[1].Trim(); }
+            return r;
+        }
+
+        public static string HashOf(byte[] b) { using (SHA256 h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(b)).Replace("-", "").ToLowerInvariant(); }
+
+        public ModuleLoader(string dir, List<ModuleChoice> saved) : this(dir, saved, OwnHashes()) { }
+
+        public ModuleLoader(string dir, List<ModuleChoice> saved, Dictionary<string, string> own)
+        {
+            folder = dir; choices = saved;
+            if (!Directory.Exists(dir)) return;
+            foreach (string path in Directory.GetFiles(dir, "*.dll"))
+            {
+                ModuleFile f = new ModuleFile();
+                f.File = Path.GetFileName(path);
+                Read(f, path);
+                string known;
+                f.Own = f.Hash != null && own.TryGetValue(f.File, out known) && known == f.Hash;
+                ModuleChoice c = choices.Find(delegate(ModuleChoice x) { return Same(x.File, f.File); });
+                f.Want = c == null ? f.Own : c.On && (f.Own || c.Hash == f.Hash);
+                f.Changed = !f.Own && c != null && c.On && c.Hash != f.Hash;
+                Files.Add(f);
+            }
+            Files.Sort(delegate(ModuleFile a, ModuleFile b) { int x = Place(a), y = Place(b); return x != y ? x - y : string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase); });
+        }
+
+        static void Read(ModuleFile f, string path)
+        {
+            try
+            {
+                // Сведения о файле читаются без запуска его кода.
+                f.Bytes = File.ReadAllBytes(path); f.Hash = HashOf(f.Bytes);
+                FileVersionInfo v = FileVersionInfo.GetVersionInfo(path);
+                f.Name = Or(v.FileDescription, Path.GetFileNameWithoutExtension(path)); f.About = Or(v.Comments, ""); f.Version = Or(v.FileVersion, "?"); f.Author = Or(v.CompanyName, "автор не указан");
+            }
+            catch (Exception e) { f.Name = f.Name ?? f.File; f.About = f.Version = f.Author = ""; f.Problem = "файл не читается: " + e.Message; }
+        }
+
+        static bool Taken(string file) { return Array.Exists(Order, delegate(string o) { return Same(o, Path.GetFileNameWithoutExtension(file)); }); }
+
+        // Что можно сделать с модулем из каталога.
+        public string Can(CatalogItem i)
+        {
+            if (Taken(i.file)) return "Встроен";
+            if (i.api > ModuleHost.Version) return "Не подходит";
+            ModuleFile f = Files.Find(delegate(ModuleFile x) { return Same(x.File, i.file); });
+            if (f == null) return "Установить";
+            Version have, there;
+            return f.Hash != i.sha256.ToLowerInvariant() && Updates.TryVersion(i.version, out there) && (!Updates.TryVersion(f.Version, out have) || there > have) ? "Обновить" : "Установлен";
+        }
+
+        // Файл уже проверен по каталогу, и человек согласился его поставить. Работать он начнёт после перезапуска.
+        public void Install(string file, byte[] bytes)
+        {
+            if (Taken(file)) throw new UserException("это имя занято встроенным модулем");
+            Directory.CreateDirectory(folder);
+            string path = Path.Combine(folder, file), tmp = path + ".tmp";
+            File.WriteAllBytes(tmp, bytes);
+            if (File.Exists(path)) File.Replace(tmp, path, null); else File.Move(tmp, path);
+            ModuleFile f = Files.Find(delegate(ModuleFile x) { return Same(x.File, file); });
+            if (f == null) { f = new ModuleFile(); f.File = file; Files.Add(f); }
+            f.Problem = "";
+            Read(f, path);
+            f.Fresh = true;
+            Choose(f, true);
+            Log.Write("МОДУЛЬ", file + " " + f.Version + ": установлен из каталога");
+        }
+
+        static bool Same(string a, string b) { return string.Equals(a, b, StringComparison.OrdinalIgnoreCase); }
+        static string Or(string s, string other) { return string.IsNullOrEmpty(s) || s.Trim().Length == 0 ? other : s.Trim(); }
+        static int Place(ModuleFile f) { int i = f.Own ? Array.IndexOf(Order, Path.GetFileNameWithoutExtension(f.File)) : -1; return i < 0 ? Order.Length : i; }
+
+        public void Choose(ModuleFile f, bool on)
+        {
+            choices.RemoveAll(delegate(ModuleChoice x) { return x == null || Same(x.File, f.File); });
+            ModuleChoice c = new ModuleChoice();
+            c.File = f.File; c.On = on; c.Hash = f.Hash;
+            choices.Add(c);
+            f.Want = on; f.Changed = false;
+        }
+
+        public static Module Create(byte[] bytes)
+        {
+            Assembly a = Assembly.Load(bytes);
+            loaded[a.GetName().Name] = a;
+            Type found = null;
+            foreach (Type t in a.GetExportedTypes())
+                if (!t.IsAbstract && typeof(Module).IsAssignableFrom(t)) { if (found != null) throw new UserException("в файле больше одного модуля"); found = t; }
+            if (found == null) throw new UserException("в файле нет открытого класса, который наследует Module");
+            return (Module)Activator.CreateInstance(found);
+        }
+
+        public void Start(Func<ModuleFile, ModuleHost> host)
+        {
+            HashSet<string> ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (ModuleFile f in Files)
+            {
+                if (!f.Want || f.Problem != "") continue;
+                Guard(f, delegate
+                {
+                    Module m = Create(f.Bytes);
+                    string id = m.Id ?? "";
+                    if (!System.Text.RegularExpressions.Regex.IsMatch(id, "^[A-Za-z0-9_-]{1,40}$")) throw new UserException("Id модуля должен состоять из латинских букв и цифр");
+                    if (!ids.Add(id)) throw new UserException("модуль с Id «" + id + "» уже запущен");
+                    f.Module = m;
+                    f.Host = host(f);
+                    m.Start(f.Host);
+                    f.Running = true;
+                    Log.Write("МОДУЛЬ", f.File + " " + f.Version + (f.Own ? "" : ", сторонний, " + f.Author) + ": запущен");
+                });
+                f.Bytes = null;
+            }
+        }
+
+        // Ошибка модуля не должна закрывать программу. Сбойный модуль до перезапуска больше не вызываем.
+        public static void Guard(ModuleFile f, Action what)
+        {
+            try { what(); }
+            catch (Exception e)
+            {
+                if (e is TargetInvocationException && e.InnerException != null) e = e.InnerException;
+                f.Problem = e is MissingMemberException || e is TypeLoadException || e is ReflectionTypeLoadException ? "собран для другой версии программы" : e.Message;
+                f.Running = false;
+                Log.Write("ОШИБКА", "Модуль " + f.File + ": " + (e is UserException ? e.Message : e.ToString()));
+            }
+        }
+
+        public void Tick() { foreach (ModuleFile f in Files) if (f.Running) Guard(f, f.Module.Tick); }
+
+        public void Stop()
+        {
+            for (int i = Files.Count - 1; i >= 0; i--) { ModuleFile f = Files[i]; if (f.Module != null) { bool was = f.Running; f.Running = false; if (was) Guard(f, f.Module.Stop); } }
+        }
+    }
+
+    // Настройки модуля лежат отдельно, в data\<Id>\settings.json.
+    static class ModuleStore
+    {
+        public static T Load<T>(string folder) where T : class, new()
+        {
+            string path = Path.Combine(folder, "settings.json");
+            if (!File.Exists(path)) return new T();
+            try { return new JavaScriptSerializer().Deserialize<T>(File.ReadAllText(path, Encoding.UTF8)) ?? new T(); }
+            catch (Exception e)
+            {
+                File.Copy(path, path + "." + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".bad", true);
+                Log.Write("ОШИБКА", "Настройки модуля не прочитаны (" + path + "): " + e.Message);
+                return new T();
+            }
+        }
+
+        public static void Save(string folder, object o)
+        {
+            Directory.CreateDirectory(folder);
+            string path = Path.Combine(folder, "settings.json"), tmp = path + ".tmp";
+            JavaScriptSerializer s = new JavaScriptSerializer();
+            s.MaxJsonLength = int.MaxValue;
+            File.WriteAllText(tmp, s.Serialize(o), new UTF8Encoding(false));
+            if (File.Exists(path)) File.Replace(tmp, path, null); else File.Move(tmp, path);
+        }
+
+        // До 5.0 всё лежало в config.json. Переносим один раз, старый файл оставляем рядом.
+        public static void Split(string home, string configPath)
+        {
+            string copy = Path.Combine(home, "config-before-5.0.json");
+            if (!File.Exists(configPath) || File.Exists(copy)) return;
+            Dictionary<string, object> c;
+            try { c = new JavaScriptSerializer().DeserializeObject(File.ReadAllText(configPath, Encoding.UTF8)) as Dictionary<string, object>; }
+            catch (Exception) { return; }   // о повреждённом файле скажет Config.Load
+            if (c == null || c.ContainsKey("Modules")) return;
+            File.Copy(configPath, copy);
+            object v, target;
+            if (c.TryGetValue("Tuning", out v) && v != null) First(home, "power", v);
+            if (c.TryGetValue("Macros", out v) && v != null) { Dictionary<string, object> m = new Dictionary<string, object>(); m["Macros"] = v; First(home, "macros", m); }
+            Dictionary<string, object> o = c.TryGetValue("Monitor", out v) ? v as Dictionary<string, object> : null;
+            if (o != null && o.TryGetValue("TargetFps", out target)) { Dictionary<string, object> g = new Dictionary<string, object>(); g["Target"] = target; First(home, "game", g); }
+            string runs = Path.Combine(home, "runs.json"), bench = Path.Combine(Path.Combine(home, "data"), "bench");
+            if (File.Exists(runs) && !File.Exists(Path.Combine(bench, "runs.json"))) { Directory.CreateDirectory(bench); File.Copy(runs, Path.Combine(bench, "runs.json")); }
+            Log.Write("НАСТРОЙКА", "Настройки разложены по модулям, прежний файл: config-before-5.0.json");
+        }
+
+        static void First(string home, string id, object o)
+        {
+            string f = Path.Combine(Path.Combine(home, "data"), id);
+            if (!File.Exists(Path.Combine(f, "settings.json"))) Save(f, o);
+        }
+    }
+
+    // То, что видит модуль. Почти всё передаёт главному окну.
+    class ModuleHost : IHost
+    {
+        readonly MainForm form;
+        readonly ModuleFile file;
+        readonly string folder;
+        public ModuleHost(MainForm f, ModuleFile m, string home) { form = f; file = m; folder = Path.Combine(Path.Combine(home, "data"), m.Module.Id.ToLowerInvariant()); }
+
+        public const int Version = 1;
+        public int Api { get { return Version; } }
+        public string Home { get { return form.Home; } }
+        public string Folder { get { Directory.CreateDirectory(folder); return folder; } }
+        public Form Window { get { return form; } }
+        public bool Admin { get { return form.Admin; } }
+        public long BootTime { get { return form.Boot; } }
+        public void Ui(Action what) { form.Later(delegate { ModuleLoader.Guard(file, what); }); }
+        string Tag { get { return file.Module.Id.ToUpperInvariant(); } }
+        public void Log(string text) { BlazeButtons.Log.Write(Tag, text); }
+        public void Error(string text) { BlazeButtons.Log.Write("ОШИБКА", Tag + ": " + text); }
+        public T Load<T>() where T : class, new() { return ModuleStore.Load<T>(folder); }
+        public void Save(object settings)
+        {
+            if (form.Checking) return;
+            try { ModuleStore.Save(folder, settings); }
+            catch (Exception e) { Error("настройки не сохранены: " + e.Message); form.Warn("Настройки не сохранены: " + e.Message); }
+        }
+        public void AddPage(Glyph icon, Page page) { form.AddPage(icon, page, true); }
+        public void AddAction(string type, string title, Action run)
+        {
+            ActionKind k = new ActionKind();
+            ActionItem[] one = { new ActionItem(title, type, "") };
+            k.Type = type; k.OnWindow = true; k.Items = delegate { return one; }; k.Run = delegate { run(); };
+            AddActions(k);
+        }
+        public void AddActions(ActionKind kind) { ActionBook.Add(kind); }
+        public void AddMetric(string id, string title, string group, string unit, Func<string> value) { form.AddMetric(file.Module.Id.ToLowerInvariant() + "." + id, title, group, unit, value); }
+        public IList<ButtonBinding> Buttons { get { return form.Buttons.AsReadOnly(); } }
+        public void Assign(ButtonBinding button, string type, string value) { form.Assign(button, type, value); }
+        public event Action ButtonsChanged { add { form.ButtonsChanged += value; } remove { form.ButtonsChanged -= value; } }
+        public IList<ActionItem> Actions() { return ActionBook.Simple(); }
+        public string ActionName(string type, string value) { return ActionBook.Name(type, value); }
+        public void Do(string type, string value) { BlazeButtons.Actions.Do(type, value, form.Hub); }
+        public void Intercept(Func<ButtonBinding, bool> take) { BlazeButtons.Actions.Interceptors.Add(take); }
+        public void CaptureKeys(Func<int, bool, long, bool> take) { form.Hub.Capture = take; }
+        public void ReleaseModifiers() { BlazeButtons.Actions.ReleaseMods(form.Hub); }
+        public void Note(string text, Color color) { form.Later(delegate { form.Label.Note(text, color); }); }
+        public void Stick(string text, Color color) { form.Later(delegate { form.Label.Stick(file, text, color); }); }
+        public void Status(string text, Color color) { form.Later(delegate { form.Label.Status(text, color); }); }
+        public IGameWatch Game { get { return form.Watch; } }
+        public void RestartAsAdmin(Page open) { form.Restart(true, open.Title); }
+        public void Share(object service) { form.Services.Add(service); }
+        public T Find<T>() where T : class { foreach (object o in form.Services) { T t = o as T; if (t != null) return t; } return null; }
+    }
+
+    class ModulesView : ScrollView
+    {
+        public List<ModuleFile> Files;
+        int Row { get { return Ui.Px(92); } }
+        public override int Need(int width) { return Math.Max(1, Files.Count) * Row; }
+        public int At(Point p) { int n = p.Y / Row; return n < Files.Count ? n : -1; }
+
+        static string State(ModuleFile f, out Color c)
+        {
+            c = Ui.Warn;
+            if (f.Problem != "") return "Не работает: " + f.Problem;
+            if (f.Changed) return "Файл изменился после того, как вы его разрешили. Включите снова, если доверяете ему.";
+            if (f.Fresh && f.Want && f.Running) return "Обновлён, новая версия заработает после перезапуска программы.";
+            if (f.Want != f.Running) return f.Want ? "Заработает после перезапуска программы." : "Выключится после перезапуска программы.";
+            c = Ui.Dim;
+            return f.About;
+        }
+
+        protected override void Draw(Graphics g)
+        {
+            if (Files.Count == 0) { Ui.Draw(g, "Папка modules рядом с программой пуста.", Ui.Font(16, false), new Rectangle(0, 0, Width, Ui.Px(80)), Ui.Dim, Ui.Center); return; }
+            int m = Ui.Px(22), h = Row - Ui.Px(12), sw = Ui.Px(56), sh = Ui.Px(32);
+            for (int i = 0; i < Files.Count; i++)
+            {
+                ModuleFile f = Files[i];
+                Color c;
+                string state = State(f, out c);
+                int y = i * Row, x = Width - m - sw, d = sh - 2 * Ui.Px(4);
+                Ui.Fill(g, new RectangleF(0, y, Width, h), 16, Ui.Card, Color.Empty);
+                Ui.Draw(g, f.Name, Ui.Font(18, true), new Rectangle(m, y + Ui.Px(12), x - 2 * m - Ui.Px(240), Ui.Px(28)), Ui.Text, Ui.Left);
+                Ui.Draw(g, (f.Own ? "встроенный" : f.Author) + " · " + f.Version, Ui.Font(14, false), new Rectangle(x - m - Ui.Px(230), y + Ui.Px(12), Ui.Px(230), Ui.Px(28)), f.Own ? Ui.Faint : Ui.Warn, Ui.Right);
+                Ui.Draw(g, state, Ui.Font(14, false), new Rectangle(m, y + Ui.Px(44), x - 2 * m, Ui.Px(24)), c, Ui.Left);
+                Ui.Fill(g, new RectangleF(x, y + (h - sh) / 2, sw, sh), 16, f.Want ? Ui.Accent : Ui.Pressed, Color.Empty);
+                using (SolidBrush b = new SolidBrush(Color.White)) g.FillEllipse(b, f.Want ? x + sw - Ui.Px(4) - d : x + Ui.Px(4), y + (h - d) / 2, d, d);
+            }
+        }
+    }
+
+    class ModulesPage : Page
+    {
+        const string Tip = "Новые модули есть в «Каталоге». Свой: положите .dll в папку modules, подробнее в docs\\modules.md.";
+        readonly ModuleLoader loader;
+        readonly ModulesView view = new ModulesView();
+        readonly ScrollBox box;
+        readonly Btn folder, restart, catalog;
+        bool again;   // есть что применить перезапуском
+
+        public ModulesPage(ModuleLoader l, Action save, Action start) : base("Модули")
+        {
+            loader = l;
+            view.Files = l.Files;
+            box = new ScrollBox(view);
+            box.Tapped += delegate(Point p)
+            {
+                int n = view.At(p);
+                if (n < 0) return;
+                ModuleFile f = l.Files[n];
+                if (f.Hash == null) return;
+                if (!f.Want && !f.Own && Sheet.Pick(FindForm(), "«" + f.Name + "» не из этой программы. Он сможет всё, что и она.", new string[] { "Доверяю, включить", "Не включать" }, 1) != 0) return;
+                l.Choose(f, !f.Want);
+                save();
+                Fresh();
+            };
+            folder = new Btn("Открыть папку", Look.Quiet, delegate { Directory.CreateDirectory(l.Folder); using (Process.Start(l.Folder)) { } });
+            restart = new Btn("Перезапустить", Look.Primary, start);
+            catalog = new Btn("Каталог", Look.Normal, delegate { new CatalogForm(l, delegate { save(); Fresh(); }).Show(FindForm()); });
+            Controls.AddRange(new Control[] { box, folder, restart, catalog });
+            Fresh();
+        }
+
+        public void Fresh()
+        {
+            again = loader.Files.Exists(delegate(ModuleFile f) { return f.Problem == "" && (f.Want != f.Running || (f.Fresh && f.Want)); });
+            restart.Visible = again;
+            if (again) Say("Перемены вступят в силу после перезапуска программы.", Ui.Warn); else Say(Tip);
+            box.Fit();
+            PerformLayout();
+        }
+
+        protected override void Arrange(int width, int height)
+        {
+            int x = width, y = Ui.Px(12), h = Ui.Px(46);
+            foreach (Btn b in new Btn[] { restart, catalog, folder }) { if (b == restart && !again) continue; x -= b.Wide; Put(b, x, y, b.Wide, h); x -= Ui.Px(10); }
+            Put(box, 0, Ui.Px(Top0), width, height - Ui.Px(Top0) - Ui.Px(Foot));
+        }
+    }
+}

@@ -1,0 +1,22 @@
+name: build
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y mono-complete xvfb unzip fonts-dejavu
+      - name: Reference assemblies
+        run: |
+          curl -fsSL -o ref.zip https://www.nuget.org/api/v2/package/Microsoft.NETFramework.ReferenceAssemblies.net48/1.0.3
+          unzip -q ref.zip -d "$RUNNER_TEMP/ref"
+      - run: sh test.sh "$RUNNER_TEMP/ref/build/.NETFramework/v4.8"
+      - run: sh build.sh "$RUNNER_TEMP/BlazeButtons" "$RUNNER_TEMP/ref/build/.NETFramework/v4.8"
+      - run: cp -r docs README.md CHANGELOG.md THIRD-PARTY.md "$RUNNER_TEMP/BlazeButtons/"
+      - run: cp LICENSE "$RUNNER_TEMP/BlazeButtons/LICENSE.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BlazeButtons
+          path: ${{ runner.temp }}/BlazeButtons

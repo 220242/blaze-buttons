@@ -1,0 +1,31 @@
+# Выпуск: git tag v5.0.0 && git push origin v5.0.0. Номер должен совпасть с AssemblyVersion в src/App/App.cs.
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Version
+        run: grep -q "AssemblyVersion(\"${GITHUB_REF_NAME#v}\.0\")" src/App/App.cs
+      - run: sudo apt-get update && sudo apt-get install -y mono-complete xvfb unzip zip fonts-dejavu
+      - name: Reference assemblies
+        run: |
+          curl -fsSL -o ref.zip https://www.nuget.org/api/v2/package/Microsoft.NETFramework.ReferenceAssemblies.net48/1.0.3
+          unzip -q ref.zip -d "$RUNNER_TEMP/ref"
+      - name: Build
+        run: |
+          sh build.sh "$RUNNER_TEMP/out/BlazeButtons" "$RUNNER_TEMP/ref/build/.NETFramework/v4.8"
+          cp -r docs README.md CHANGELOG.md THIRD-PARTY.md "$RUNNER_TEMP/out/BlazeButtons/"
+          cp LICENSE "$RUNNER_TEMP/out/BlazeButtons/LICENSE.txt"
+          cd "$RUNNER_TEMP/out" && zip -qr BlazeButtons.zip BlazeButtons
+      - name: Test
+        run: BLAZE_ZIP="$RUNNER_TEMP/out/BlazeButtons.zip" sh test.sh "$RUNNER_TEMP/ref/build/.NETFramework/v4.8"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/out/BlazeButtons.zip" --title "Blaze Buttons ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag

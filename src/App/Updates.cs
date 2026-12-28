@@ -1,0 +1,397 @@
+// Обновления программы и каталог модулей. Источник один: репозиторий программы на GitHub.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.IO.Compression;
+using System.Net;
+using System.Reflection;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Web.Script.Serialization;
+using System.Windows.Forms;
+
+namespace BlazeButtons
+{
+    class Release
+    {
+        public Version Version;
+        public string Url, Page, Hash;   // архив, страница выпуска, SHA-256 архива
+    }
+
+    class CatalogItem
+    {
+        public string file { get; set; }      // имена как в catalog.json
+        public string name { get; set; }
+        public string about { get; set; }
+        public string author { get; set; }
+        public string version { get; set; }
+        public int api { get; set; }
+        public string url { get; set; }
+        public string sha256 { get; set; }
+        public string page { get; set; }
+    }
+
+    static class Updates
+    {
+        public const string Repo = "220242/blaze-buttons";   // в своей копии проекта замените на свой репозиторий
+        public static readonly string[] Modes = { "Сообщать о новых", "Ставить при запуске", "Не проверять" };
+        const string Archive = "BlazeButtons.zip";
+        const int MostZip = 60 << 20, MostModule = 10 << 20, MostText = 2 << 20;
+
+        // Загрузка. Заменяется в проверках.
+        public static Func<string, int, byte[]> Get = Download;
+
+        public static Version Current { get { return Short(Assembly.GetExecutingAssembly().GetName().Version); } }
+        static Version Short(Version v) { return new Version(v.Major, v.Minor, Math.Max(0, v.Build)); }
+
+        public static bool TryVersion(string s, out Version v)
+        {
+            v = null;
+            Match m = Regex.Match(s ?? "", @"^v?(\d{1,5})\.(\d{1,5})(?:\.(\d{1,5}))?(?:\.\d{1,5})?$");
+            if (!m.Success) return false;
+            v = new Version(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value), m.Groups[3].Success ? int.Parse(m.Groups[3].Value) : 0);
+            return true;
+        }
+
+        // Скачиваем только с GitHub и только по https.
+        public static bool Trusted(string url)
+        {
+            Uri u;
+            return Uri.TryCreate(url, UriKind.Absolute, out u) && u.Scheme == "https" && u.IsDefaultPort && u.UserInfo == ""
+                && Array.IndexOf(new string[] { "github.com", "api.github.com", "raw.githubusercontent.com" }, u.Host) >= 0;
+        }
+
+        static byte[] Download(string url, int most)
+        {
+            if (!Trusted(url)) throw new UserException("адрес не на GitHub");
+            HttpWebRequest r = (HttpWebRequest)WebRequest.Create(url);
+            r.UserAgent = "BlazeButtons"; r.Timeout = 15000; r.ReadWriteTimeout = 20000;
+            try
+            {
+                using (WebResponse a = r.GetResponse())
+                using (Stream s = a.GetResponseStream())
+                using (MemoryStream m = new MemoryStream())
+                {
+                    if (a.ResponseUri.Scheme != "https") throw new UserException("соединение не защищено");
+                    byte[] b = new byte[65536];
+                    for (int n; (n = s.Read(b, 0, b.Length)) > 0; ) { m.Write(b, 0, n); if (m.Length > most) throw new UserException("файл слишком большой"); }
+                    return m.ToArray();
+                }
+            }
+            catch (WebException e)
+            {
+                HttpWebResponse a = e.Response as HttpWebResponse;
+                int code = a == null ? 0 : (int)a.StatusCode;
+                if (a != null) a.Close();
+                throw new UserException(code == 404 ? "на GitHub пока ничего не выложено" : code == 403 || code == 429 ? "GitHub просит подождать, попробуйте через час" : code > 0 ? "GitHub ответил ошибкой " + code : "нет связи с GitHub");
+            }
+        }
+
+        static T Json<T>(byte[] b) where T : class
+        {
+            T r = null;
+            try { r = new JavaScriptSerializer().Deserialize<T>(new UTF8Encoding(false).GetString(b).TrimStart('\uFEFF')); }
+            catch (ArgumentException) { }
+            catch (InvalidOperationException) { }
+            if (r == null) throw new UserException("ответ GitHub не разобран");
+            return r;
+        }
+
+        // Последний выпуск, даже если он не новее.
+        public static Release Latest()
+        {
+            Dictionary<string, object> d = Json<Dictionary<string, object>>(Get("https://api.github.com/repos/" + Repo + "/releases/latest", MostText));
+            Release r = new Release();
+            if (!TryVersion(Text(d, "tag_name"), out r.Version)) throw new UserException("у выпуска непонятный номер");
+            r.Page = Text(d, "html_url");
+            object list;
+            System.Collections.ArrayList files = d.TryGetValue("assets", out list) ? list as System.Collections.ArrayList : null;
+            if (files != null)
+                foreach (object o in files)
+                {
+                    Dictionary<string, object> f = o as Dictionary<string, object>;
+                    if (f == null || Text(f, "name") != Archive) continue;
+                    r.Url = Text(f, "browser_download_url");
+                    string h = Text(f, "digest") ?? "";
+                    r.Hash = h.StartsWith("sha256:") ? h.Substring(7).ToLowerInvariant() : "";
+                }
+            if (r.Url == null) throw new UserException("в выпуске " + r.Version + " нет архива " + Archive);
+            if (!Trusted(r.Url) || !Regex.IsMatch(r.Hash, "^[0-9a-f]{64}$")) throw new UserException("у архива выпуска нет контрольной суммы");
+            return r;
+        }
+
+        static string Text(Dictionary<string, object> d, string key) { object o; return d.TryGetValue(key, out o) ? o as string : null; }
+
+        public static string Ready(string home) { return Path.Combine(Path.Combine(home, "data"), "update.zip"); }
+
+        // Скачивает, сверяет контрольную сумму и кладёт рядом. Файлы программы пока не трогает.
+        public static void Fetch(Release r, string home)
+        {
+            byte[] b = Get(r.Url, MostZip);
+            if (ModuleLoader.HashOf(b) != r.Hash) throw new UserException("архив скачался с ошибкой: контрольная сумма не совпала");
+            Files(b);
+            string path = Ready(home);
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            File.WriteAllBytes(path + ".tmp", b);
+            File.Delete(path);
+            File.Move(path + ".tmp", path);
+            File.WriteAllText(path + ".txt", r.Hash);
+        }
+
+        // Содержимое архива: имя внутри папки BlazeButtons и байты. Лишнего в нём быть не должно.
+        public static Dictionary<string, byte[]> Files(byte[] zip)
+        {
+            Dictionary<string, byte[]> r = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+            long all = 0;
+            foreach (KeyValuePair<string, Func<Stream>> e in Entries(zip))
+            {
+                string n = e.Key.Replace('\\', '/');
+                if (n.EndsWith("/")) continue;
+                if (!Regex.IsMatch(n, @"^BlazeButtons/(BlazeButtons\.exe|[\w-]+\.(md|txt)|modules/[\w-]+\.dll|docs/([\w-]+/)*[\w-]+\.(md|png))$")) throw new UserException("в архиве лишний файл " + n);
+                using (Stream s = e.Value())
+                using (MemoryStream m = new MemoryStream())
+                {
+                    byte[] b = new byte[65536];
+                    try { for (int k; (k = s.Read(b, 0, b.Length)) > 0; ) { m.Write(b, 0, k); if ((all += k) > 4L * MostZip) throw new UserException("архив слишком большой"); } }
+                    catch (InvalidDataException) { throw new UserException("архив повреждён"); }
+                    r[n.Substring("BlazeButtons/".Length)] = m.ToArray();
+                }
+            }
+            if (!r.ContainsKey("BlazeButtons.exe")) throw new UserException("в архиве нет программы");
+            return r;
+        }
+
+        // Простой разбор .zip по оглавлению в конце файла: без лишней библиотеки, которой может не быть в системе.
+        static IEnumerable<KeyValuePair<string, Func<Stream>>> Entries(byte[] z)
+        {
+            List<KeyValuePair<string, Func<Stream>>> r = new List<KeyValuePair<string, Func<Stream>>>();
+            try
+            {
+                int end = z.Length - 22;
+                while (end >= 0 && BitConverter.ToUInt32(z, end) != 0x06054B50) end--;
+                if (end < 0) throw new UserException("архив повреждён");
+                int count = BitConverter.ToUInt16(z, end + 10), at = checked((int)BitConverter.ToUInt32(z, end + 16));
+                for (int i = 0; i < count; i++)
+                {
+                    if (BitConverter.ToUInt32(z, at) != 0x02014B50) throw new UserException("архив повреждён");
+                    int way = BitConverter.ToUInt16(z, at + 10), size = checked((int)BitConverter.ToUInt32(z, at + 20)), name = BitConverter.ToUInt16(z, at + 28), local = checked((int)BitConverter.ToUInt32(z, at + 42));
+                    if (way != 0 && way != 8) throw new UserException("архив сжат незнакомым способом");
+                    string n = Encoding.UTF8.GetString(z, at + 46, name);
+                    at += 46 + name + BitConverter.ToUInt16(z, at + 30) + BitConverter.ToUInt16(z, at + 32);
+                    if (BitConverter.ToUInt32(z, local) != 0x04034B50) throw new UserException("архив повреждён");
+                    int data = local + 30 + BitConverter.ToUInt16(z, local + 26) + BitConverter.ToUInt16(z, local + 28);
+                    if (size < 0 || data > z.Length - size) throw new UserException("архив повреждён");
+                    r.Add(new KeyValuePair<string, Func<Stream>>(n, delegate
+                    {
+                        Stream s = new MemoryStream(z, data, size, false);
+                        return way == 0 ? s : new DeflateStream(s, CompressionMode.Decompress);
+                    }));
+                }
+            }
+            catch (ArgumentException) { throw new UserException("архив повреждён"); }   // смещение за концом файла
+            catch (OverflowException) { throw new UserException("архив повреждён"); }
+            return r;
+        }
+
+        // Ставит скачанное. Работающий .exe Windows не даёт перезаписать, но даёт переименовать.
+        // Прежние файлы остаются в data\previous. При ошибке всё возвращается на место.
+        public static Version Install(string home, string exe, Version now)
+        {
+            string path = Ready(home);
+            byte[] zip = File.ReadAllBytes(path);
+            string hash = File.ReadAllText(path + ".txt").Trim();
+            Forget(home);   // второй раз тот же архив не пробуем
+            if (ModuleLoader.HashOf(zip) != hash) throw new UserException("скачанный архив изменился");
+            Dictionary<string, byte[]> files = Files(zip);
+            Version v = VersionOf(files["BlazeButtons.exe"], home);
+            if (v <= now) throw new UserException("в архиве версия " + v + ", а уже стоит " + now);
+            string old = Path.Combine(Path.Combine(home, "data"), "previous");
+            if (Directory.Exists(old)) Directory.Delete(old, true);
+            List<string[]> done = new List<string[]>();   // место, куда убрали прежний файл или null
+            try
+            {
+                foreach (KeyValuePair<string, byte[]> f in files)
+                {
+                    string to = f.Key == "BlazeButtons.exe" ? exe : Path.Combine(home, f.Key.Replace('/', Path.DirectorySeparatorChar));
+                    string back = null;
+                    if (File.Exists(to))
+                    {
+                        back = Path.Combine(old, f.Key.Replace('/', Path.DirectorySeparatorChar));
+                        Directory.CreateDirectory(Path.GetDirectoryName(back));
+                        File.Move(to, back);
+                    }
+                    done.Add(new string[] { to, back });
+                    Directory.CreateDirectory(Path.GetDirectoryName(to));
+                    File.WriteAllBytes(to, f.Value);
+                }
+            }
+            catch (Exception)
+            {
+                for (int i = done.Count - 1; i >= 0; i--)
+                    try
+                    {
+                        if (File.Exists(done[i][0])) File.Delete(done[i][0]);
+                        if (done[i][1] != null) File.Move(done[i][1], done[i][0]);
+                    }
+                    catch (Exception e) { Log.Write("ОШИБКА", "Не вернулся файл " + done[i][0] + ", прежний лежит в data\\previous: " + e.Message); }   // остальные возвращаем
+                throw;
+            }
+            return v;
+        }
+
+        public static void Forget(string home) { File.Delete(Ready(home)); File.Delete(Ready(home) + ".txt"); }
+
+        static Version VersionOf(byte[] exe, string home)
+        {
+            string f = Path.Combine(Path.Combine(home, "data"), "check.tmp");
+            File.WriteAllBytes(f, exe);
+            try
+            {
+                Version v;
+                AssemblyName a = AssemblyName.GetAssemblyName(f);
+                if (a.Name != "BlazeButtons") throw new UserException("в архиве другая программа");
+                v = a.Version;
+                return Short(v);
+            }
+            catch (BadImageFormatException) { throw new UserException("программа в архиве повреждена"); }
+            finally { File.Delete(f); }
+        }
+
+        public class CatalogFile { public List<CatalogItem> modules { get; set; } }
+
+        public static List<CatalogItem> Catalog()
+        {
+            List<CatalogItem> r = Json<CatalogFile>(Get("https://raw.githubusercontent.com/" + Repo + "/main/catalog.json", MostText)).modules ?? new List<CatalogItem>();
+            r.RemoveAll(delegate(CatalogItem i)
+            {
+                Version v;
+                bool ok = i != null && Regex.IsMatch(i.file ?? "", @"^[A-Za-z0-9_-]{1,60}\.dll$") && !string.IsNullOrEmpty(i.name) && TryVersion(i.version, out v) && Trusted(i.url) && Regex.IsMatch(i.sha256 ?? "", "^[0-9a-fA-F]{64}$");
+                if (i != null && !ok) Log.Write("ОШИБКА", "Каталог: запись «" + (i.name ?? i.file) + "» заполнена неверно");
+                return !ok;
+            });
+            return r;
+        }
+
+        public static byte[] Module(CatalogItem i)
+        {
+            byte[] b = Get(i.url, MostModule);
+            if (ModuleLoader.HashOf(b) != i.sha256.ToLowerInvariant()) throw new UserException("файл не совпал с каталогом: контрольная сумма другая");
+            return b;
+        }
+    }
+
+    // Модули из каталога на GitHub: установить или обновить.
+    sealed class CatalogForm : FullForm
+    {
+        class View : ScrollView
+        {
+            public List<CatalogItem> Items = new List<CatalogItem>();
+            public Func<CatalogItem, string> Can;
+            public string Empty = "Загружаю каталог…";
+            int Row { get { return Ui.Px(92); } }
+            public override int Need(int width) { return Math.Max(1, Items.Count) * Row; }
+            public int At(Point p) { int n = p.Y / Row; return n < Items.Count ? n : -1; }
+
+            protected override void Draw(Graphics g)
+            {
+                if (Items.Count == 0) { Ui.Draw(g, Empty, Ui.Font(17, false), new Rectangle(0, 0, Width, Ui.Px(120)), Ui.Dim, Ui.Center); return; }
+                int m = Ui.Px(22), h = Row - Ui.Px(12), bw = Ui.Px(150);
+                for (int i = 0; i < Items.Count; i++)
+                {
+                    CatalogItem c = Items[i];
+                    int y = i * Row;
+                    string can = Can(c);
+                    bool act = can == "Установить" || can == "Обновить";
+                    Ui.Fill(g, new RectangleF(0, y, Width, h), 16, Ui.Card, Color.Empty);
+                    int w = Width - bw - 3 * m;
+                    Ui.Draw(g, c.name, Ui.Font(18, true), new Rectangle(m, y + Ui.Px(12), w - Ui.Px(300), Ui.Px(28)), Ui.Text, Ui.Left);
+                    Ui.Draw(g, (string.IsNullOrEmpty(c.author) ? "автор не указан" : c.author) + " · " + c.version, Ui.Font(14, false), new Rectangle(m + w - Ui.Px(290), y + Ui.Px(12), Ui.Px(290), Ui.Px(28)), Ui.Faint, Ui.Right);
+                    Ui.Draw(g, c.about ?? "", Ui.Font(14, false), new Rectangle(m, y + Ui.Px(44), w, Ui.Px(24)), Ui.Dim, Ui.Left);
+                    Rectangle b = new Rectangle(Width - m - bw, y + Ui.Px(16), bw, h - Ui.Px(32));
+                    Ui.Fill(g, b, 12, act ? Ui.Accent : Ui.Raised, Color.Empty);
+                    Ui.Draw(g, can, Ui.Font(15, true), b, act ? Color.White : Ui.Dim, Ui.Center);
+                }
+            }
+        }
+
+        readonly View view = new View();
+        readonly ScrollBox box;
+        readonly Btn done;
+        readonly ModuleLoader loader;
+        readonly Action changed;
+        bool busy;
+
+        public CatalogForm(ModuleLoader l, Action installed)
+        {
+            loader = l; changed = installed;
+            Head.Text = "Каталог модулей";
+            view.Can = l.Can;
+            box = new ScrollBox(view);
+            box.Tapped += delegate(Point p) { int n = view.At(p); if (n >= 0) Take(view.Items[n]); };
+            done = new Btn("Назад", Look.Normal, Close);
+            Controls.Add(box); Controls.Add(done);
+            Tell("Список берётся из репозитория программы на GitHub.", Ui.Dim);
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            Work(delegate
+            {
+                List<CatalogItem> got = Updates.Catalog();
+                return delegate { view.Items = got; view.Empty = "В каталоге пока нет модулей."; box.Fit(); };
+            });
+        }
+
+        // Загрузка в своём потоке, итог в потоке окна.
+        void Work(Func<Action> load)
+        {
+            if (busy) return;
+            busy = true;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                Action then;
+                try { then = load(); }
+                catch (Exception e)
+                {
+                    if (!(e is UserException)) Log.Write("ОШИБКА", "Каталог: " + e);
+                    then = delegate { view.Empty = "Каталог не загрузился."; view.Invalidate(); Tell("Не получилось: " + e.Message + ".", Ui.Warn); };
+                }
+                try { BeginInvoke((MethodInvoker)delegate { busy = false; if (!IsDisposed) then(); }); }
+                catch (InvalidOperationException) { }   // окно закрыли
+            });
+        }
+
+        void Take(CatalogItem i)
+        {
+            string can = loader.Can(i);
+            if (busy || (can != "Установить" && can != "Обновить")) return;
+            int n = Sheet.Pick(this, "«" + i.name + "» сможет всё, что и сама программа. Автор: " + (string.IsNullOrEmpty(i.author) ? "не указан" : i.author), new string[] { can, "Открыть страницу модуля", "Отмена" }, 2);
+            if (n == 1 && Updates.Trusted(i.page)) using (Process.Start(i.page)) { }
+            else if (n == 1) Tell("У модуля нет своей страницы.", Ui.Warn);
+            if (n != 0) return;
+            Tell("Загружаю «" + i.name + "»…", Ui.Dim);
+            Work(delegate
+            {
+                byte[] b = Updates.Module(i);
+                return delegate { loader.Install(i.file, b); changed(); view.Invalidate(); Tell("«" + i.name + "» установлен. Заработает после перезапуска программы.", Ui.Good); };
+            });
+        }
+
+        protected override void OnLayout(LayoutEventArgs e)
+        {
+            base.OnLayout(e);
+            if (done == null) return;
+            int m = Ui.Px(Side), y = Ui.Px(24), h = Ui.Px(50), w = ClientSize.Width - 2 * m;
+            done.SetBounds(ClientSize.Width - m - done.Wide, y, done.Wide, h);
+            Head.SetBounds(m, y, w - done.Wide - m, h);
+            y += h + Ui.Px(20);
+            int foot = ClientSize.Height - Ui.Px(52);
+            box.SetBounds(m, y, w, foot - y - Ui.Px(8));
+            Status.SetBounds(m, foot, w, Ui.Px(36));
+        }
+    }
+}
