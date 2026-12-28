@@ -184,7 +184,7 @@ namespace BlazeButtons
         {
             try
             {
-                File.WriteAllText(path, Collect(), new UTF8Encoding(true));
+                File.WriteAllText(path, string.Join("\n", Array.ConvertAll<string, string>(Collect().Split('\n'), Ui.T)), new UTF8Encoding(true));
                 Log.Write("СВЕДЕНИЯ", "Сохранены в " + path);
             }
             catch (Exception e) { Log.Write("ОШИБКА", "Сведения об устройстве: " + e.Message); }

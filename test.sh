@@ -6,6 +6,7 @@ cd "$(dirname "$0")"
 ref=${1:?укажите папку с библиотеками .NET Framework 4.8}
 out=${2:-/tmp/blaze-tests}
 rm -rf "$out"
+python3 lang.py   # у каждой надписи есть перевод
 EXTRA="$PWD/tests/Visible.cs" sh build.sh "$out" "$ref"
 libs=""
 for dll in "$out"/modules/*.dll; do libs="$libs -r:$dll"; done

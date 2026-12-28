@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Быстрое меню")]
 [assembly: AssemblyDescription("Окно поверх игры: пресеты мощности, яркость, громкость, частота экрана, переключатели модулей")]
 [assembly: AssemblyCompany("Blaze Buttons")]
-[assembly: AssemblyVersion("5.3.0.0")]
-[assembly: AssemblyFileVersion("5.3.0.0")]
+[assembly: AssemblyVersion("5.4.0.0")]
+[assembly: AssemblyFileVersion("5.4.0.0")]
 
 namespace BlazeButtons.Menu
 {
@@ -164,6 +164,8 @@ namespace BlazeButtons.Menu
     class QuickMenu : Form
     {
         [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int height, uint flags);
+        [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
         const int IdleSeconds = 25, Row = 5;
         internal static Func<int> ReadBrightness = Hardware.Brightness, ReadLoudness = Hardware.Loudness, ReadRate = Hardware.Rate;   // заменяются при проверке без Windows
         internal static Func<List<int>> ReadRates = Hardware.Rates;
@@ -185,6 +187,13 @@ namespace BlazeButtons.Menu
         bool filling;
         Point cursor;
         DateTime touched;
+        readonly Pad pad = new Pad();
+        readonly System.Windows.Forms.Timer padTimer = new System.Windows.Forms.Timer();   // Tick приходит пять раз в секунду, для нажатий это редко
+        readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+        readonly Caption keys = new Caption("Крестовина выбирает, A нажимает, B закрывает", 14, false, Ui.Dim, false);
+        internal Control Chosen;      // что выбрано геймпадом; null: им ещё не пользовались
+        bool hasPad, closing;
+        IntPtr game;                  // окно, у которого забрали управление
 
         public QuickMenu(IHost h, MenuSettings s)
         {
@@ -203,7 +212,9 @@ namespace BlazeButtons.Menu
             target.Changed += delegate { if (!filling) pilot.Target = target.Value; };
             bright.Changed += delegate { if (!filling) setBright.Set(bright.Value); };
             loud.Changed += delegate { if (!filling) setLoud.Set(loud.Value); };
-            back.Controls.AddRange(new Control[] { title, close, rate, auto, show, target, bright, loud });
+            back.Controls.AddRange(new Control[] { title, close, rate, auto, show, target, bright, loud, keys });
+            back.Paint += delegate(object o, PaintEventArgs e) { Ring(e.Graphics); };
+            padTimer.Interval = 25; padTimer.Tick += delegate { Listen(); };
             Controls.Add(back);
             host.Game.Changed += delegate { if (Visible) Fill(); };
             if (pilot != null) pilot.Changed += delegate { if (Visible) Fill(); };
@@ -222,11 +233,15 @@ namespace BlazeButtons.Menu
         public void Toggle()
         {
             if (Visible) { Hide(); return; }
+            hasPad = settings.Pad && Pad.Read().Here;
+            Chosen = null; closing = false; pad.Reset();
             Fill();
             if (settings.Extra) foreach (QuickItem q in items) q.Opened();
             touched = DateTime.UtcNow; cursor = Cursor.Position;
             Show();
-            host.Log("открыто");
+            padTimer.Enabled = settings.Pad;
+            if (hasPad && settings.Focus) Grab();
+            host.Log("открыто" + (hasPad ? ", геймпад есть" + (game != IntPtr.Zero ? ", управление у меню" : "") : ""));
             ThreadPool.QueueUserWorkItem(delegate
             {
                 int b = settings.Bright ? Read("Яркость", ReadBrightness) : -1, l = settings.Loud ? Read("Громкость", ReadLoudness) : -1, h = settings.Rate ? Read("Частота", ReadRate) : -1;
@@ -235,6 +250,74 @@ namespace BlazeButtons.Menu
                 try { BeginInvoke((MethodInvoker)delegate { Values(b, l, h, all); }); }
                 catch (InvalidOperationException) { }   // окно закрывается
             });
+        }
+
+        // Пока активно окно меню, большинство игр не слушает геймпад. Закрыли меню: возвращаем как было.
+        void Grab()
+        {
+            if (Environment.OSVersion.Platform != PlatformID.Win32NT) return;
+            IntPtr was = GetForegroundWindow();
+            if (was == Handle || was == IntPtr.Zero) return;
+            if (SetForegroundWindow(Handle) && GetForegroundWindow() == Handle) game = was; else host.Log("Windows не отдала управление, игра тоже видит нажатия");
+        }
+
+        protected override void OnVisibleChanged(EventArgs e)
+        {
+            base.OnVisibleChanged(e);
+            if (Visible) return;
+            padTimer.Enabled = false;
+            if (game == IntPtr.Zero) return;
+            IntPtr back = game;
+            game = IntPtr.Zero;
+            if (GetForegroundWindow() == Handle || GetForegroundWindow() == IntPtr.Zero) SetForegroundWindow(back);   // человек мог уже перейти в другое окно
+        }
+
+        void Listen()
+        {
+            PadState now = Pad.Read();
+            foreach (PadMove m in pad.Feed(now, clock.ElapsedMilliseconds))
+            {
+                touched = DateTime.UtcNow;
+                if (m == PadMove.Close) closing = true; else if (Visible && !closing) Steer(m);
+            }
+            if (closing && (now.Buttons & 0x2000) == 0) Hide();   // B отпустили: игра не примет её за своё нажатие
+        }
+
+        List<Control> Stops()
+        {
+            List<Control> l = new List<Control>();
+            foreach (Control c in back.Controls) if (c.Visible && c.Enabled && c != title && c != keys) l.Add(c);
+            return l;
+        }
+
+        internal void Steer(PadMove m)
+        {
+            List<Control> all = Stops();
+            if (all.Count == 0) return;
+            Slider s = Chosen as Slider;
+            if (Chosen == null || !all.Contains(Chosen))
+            {
+                // Первое нажатие только показывает, где мы. Начинаем с включённого пресета.
+                PresetTile on = tiles.Find(delegate(PresetTile t) { return t.Active && t.Visible; });
+                Choose(on ?? all.Find(delegate(Control c) { return c != close && c != rate; }) ?? all[0]);
+            }
+            else if (m == PadMove.Press) ((Widget)Chosen).Press();
+            else if (s != null && (m == PadMove.Left || m == PadMove.Right)) s.Value += m == PadMove.Left ? -5 : 5;
+            else
+            {
+                int n = Pad.Go(all.ConvertAll<Rectangle>(delegate(Control c) { return c.Bounds; }), all.IndexOf(Chosen), m);
+                if (n >= 0) Choose(all[n]);
+            }
+        }
+
+        void Choose(Control c) { Chosen = c; back.Invalidate(); }
+
+        void Ring(Graphics g)
+        {
+            if (Chosen == null || !Chosen.Visible) return;
+            Rectangle r = Chosen.Bounds;
+            r.Inflate(Ui.Px(Chosen is Switch || Chosen is Slider ? 10 : 4), Ui.Px(4));   // у этих строк нет своих полей
+            using (GraphicsPath p = Ui.Round(r, Ui.Px(16))) using (Pen n = new Pen(Ui.Text, Ui.Px(2.4f))) g.DrawPath(n, p);
         }
 
         int Read(string what, Func<int> read)
@@ -325,7 +408,7 @@ namespace BlazeButtons.Menu
                 c.Visible = on;
                 if (!on) continue;
                 int h = Ui.Px(58);
-                c.SetBounds(m, y, iw, h);
+                c.SetBounds(m, y + Ui.Px(4), iw, h - Ui.Px(8));   // между рядами видна рамка выбора
                 y += h;
             }
             if (settings.Extra && chips.Count > 0)
@@ -335,6 +418,8 @@ namespace BlazeButtons.Menu
                 for (int i = 0; i < chips.Count; i++) chips[i].SetBounds(m + i % per * (iw + gap) / per, y + i / per * (ch + gap), (iw + gap) / per - gap, ch);
                 y += (chips.Count + per - 1) / per * (ch + gap) - gap;
             }
+            keys.Visible = hasPad;
+            if (hasPad) { keys.SetBounds(m, y + Ui.Px(10), iw, Ui.Px(24)); y += Ui.Px(30); }
             y += Ui.Px(14);
             Rectangle a = Screen.PrimaryScreen.Bounds;
             Size s = new Size(w + 2 * b, Math.Min(y + 2 * b, a.Height));
@@ -348,6 +433,8 @@ namespace BlazeButtons.Menu
             }
             Location = new Point(settings.Left ? a.Left + Ui.Px(16) : a.Right - Width - Ui.Px(16), a.Top + (a.Height - Height) / 2);
         }
+
+        protected override void Dispose(bool disposing) { if (disposing) padTimer.Dispose(); base.Dispose(disposing); }
 
         public void Tick()
         {

@@ -34,6 +34,7 @@ namespace BlazeButtons
         public string page { get; set; }
         public string device { get; set; }    // для какого устройства; пусто: для любого
         public string changes { get; set; }   // что нового в этой версии
+        public Dictionary<string, string> en { get; set; }   // перевод названия, описания и истории, пока модуль не скачан
         internal bool Official;               // из списка модулей самой программы
         internal string Source;               // сторонний репозиторий; null: основной каталог
     }
@@ -309,7 +310,7 @@ namespace BlazeButtons
                 bool ok = i != null && Regex.IsMatch(i.file ?? "", @"^[A-Za-z0-9_-]{1,60}\.dll$") && !string.IsNullOrEmpty(i.name) && TryVersion(i.version, out v) && Trusted(i.url) && Regex.IsMatch(i.sha256 ?? "", "^[0-9a-fA-F]{64}$")
                     && (repo == null || new Uri(i.url).AbsolutePath.StartsWith("/" + repo + "/", StringComparison.OrdinalIgnoreCase));
                 if (i != null && !ok) Log.Write("ОШИБКА", "Каталог: запись «" + (i.name ?? i.file) + "» заполнена неверно");
-                if (ok) { i.Source = repo; if (repo != null && !Trusted(i.page)) i.page = "https://github.com/" + repo; }
+                if (ok) { Lang.Add(i.en); i.Source = repo; if (repo != null && !Trusted(i.page)) i.page = "https://github.com/" + repo; }
                 return !ok;
             });
             return r;

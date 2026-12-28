@@ -1,0 +1,51 @@
+Как открыть	How to open
+Что показывать	What to show
+Меню справа	Menu on the right
+Меню слева	Menu on the left
+Быстрое меню	Quick menu
+Меню	Menu
+Открыть сейчас	Open now
+Где показывать меню	Where to show the menu
+Пресеты мощности	Power presets
+нужен модуль «Мощность»	needs the Power module
+Автомощность и цель FPS	Auto power and FPS target
+нужен модуль «Автомощность»	needs the Auto power module
+Включение оверлея	Overlay on/off
+Яркость	Brightness
+Громкость	Volume
+Частота экрана	Refresh rate
+Переключатели модулей	Module switches
+например, AFMF и Chill из модуля «AMD»	for example, AFMF and Chill from the AMD module
+Сохранено.	Saved.
+Кнопка не назначена	No button assigned
+Чтобы открывать меню кнопкой, нужен модуль кнопок для вашего устройства.	To open the menu with a button you need a button module for your device.
+Коснитесь, чтобы сменить или убрать кнопку.	Tap to change or remove the button.
+Коснитесь и выберите кнопку, иначе из игры меню не открыть.	Tap and choose a button, otherwise the menu cannot be opened from a game.
+ · убрать	 · remove
+ · занята	 · in use
+Какой кнопкой открывать меню	Which button opens the menu
+ Раньше было: 	 Previously: 
+ больше не открывает меню.	 no longer opens the menu.
+ открывает меню.	 opens the menu.
+Окно поверх игры: пресеты мощности, яркость, громкость, частота экрана, переключатели модулей	A window over the game: power presets, brightness, volume, refresh rate, module switches
+не читается режим экрана	the screen mode cannot be read
+Windows не сменила частоту, код 	Windows did not change the refresh rate, code 
+Автомощность	Auto power
+держать FPS наименьшими ваттами	keep FPS with the fewest watts
+Оверлей данных	Data overlay
+FPS, загрузка, частоты, память	FPS, load, clocks, memory
+Закрыть	Close
+Цель	Target
+Частота	Rate
+Экран: 	Screen: 
+ Гц	 Hz
+Экран	Screen
+Не вышло	Did not work
+Окно поверх игры: игра не сворачивается. Та же кнопка закрывает его, без действий оно исчезнет само через 25 секунд.	A window over the game: the game is not minimised. The same button closes it; if you do nothing it disappears by itself after 25 seconds.
+Управление геймпадом	Gamepad control
+крестовина или левый стик, A и B	D-pad or left stick, A and B
+Забирать управление у игры	Take control from the game
+игра может встать на паузу	the game may pause
+Крестовина выбирает, A нажимает, B закрывает	D-pad selects, A presses, B closes
+Управление геймпадом: крестовина или левый стик выбирают, A нажимает, B закрывает. Пока меню открыто, оно может забрать управление у игры.	Gamepad control: the D-pad or left stick selects, A presses, B closes. While the menu is open it can take control from the game.
+Английский язык.	English language.

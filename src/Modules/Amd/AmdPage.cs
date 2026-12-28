@@ -10,8 +10,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("AMD")]
 [assembly: AssemblyDescription("Функции драйвера Radeon: предел FPS, генерация кадров AFMF, Chill, Anti-Lag, резкость, Vari-Bright")]
 [assembly: AssemblyCompany("Blaze Buttons")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
 
 namespace BlazeButtons.Amd
 {

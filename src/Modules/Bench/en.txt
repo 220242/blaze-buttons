@@ -1,0 +1,28 @@
+Замер отменён	Benchmark cancelled
+Не вижу кадров игры	No game frames in sight
+Замер слишком короткий	The benchmark was too short
+замер через 	benchmark in 
+ищу игру	looking for the game
+замер 	benchmark 
+ с	 s
+считаю	working it out
+Замеры FPS	FPS benchmark
+Замер на минуту одной кнопкой и таблица прогонов: FPS, худшие 1%, ватты	One-minute benchmark with one button and a table of runs: FPS, 1% lows, watts
+Замер FPS на минуту	One-minute FPS benchmark
+ FPS, худшие 1%: 	 FPS, 1% lows: 
+Замеры не сохранены: 	Benchmark results were not saved: 
+Когда	When
+Игра	Game
+Худшие 1%	1% lows
+Ватты	Watts
+Предел	Limit
+Макс. °C	Max °C
+Замеров пока нет. Проходите один и тот же участок игры: тогда числа можно сравнивать.	No results yet. Play the same part of the game each time: then the numbers can be compared.
+ Вт	 W
+Замеры	Benchmark
+Замер через 10 с	Benchmark in 10 s
+Вернитесь в игру: через 10 секунд начнётся замер на минуту.	Go back to the game: a one-minute benchmark starts in 10 seconds.
+Удалить замер	Delete result
+Остановить замер	Stop the benchmark
+Замер можно запускать и кнопкой, если есть модуль кнопок для вашего устройства.	The benchmark can also be started with a button if there is a button module for your device.
+Английский язык.	English language.

@@ -1,0 +1,75 @@
+Функции драйвера Radeon: предел FPS, генерация кадров AFMF, Chill, Anti-Lag, резкость, Vari-Bright	Radeon driver features: FPS limit, AFMF frame generation, Chill, Anti-Lag, sharpening, Vari-Bright
+Генерация кадров AFMF	AFMF frame generation
+Резкость	Sharpening
+Ограничение FPS	FPS limit
+Предел FPS	FPS limit
+: вкл или выкл	: on or off
+Anti-Lag: сначала включите его на странице «AMD», там предупреждение об античитах	Anti-Lag: turn it on on the AMD page first, there is an anti-cheat warning there
+чтение	reading
+нет	none
+вкл	on
+выкл	off
+Генерация кадров	Frame generation
+: драйвер не поддерживает	: not supported by the driver
+выключено	off
+включено	on
+Качество	Quality
+Поиск движения	Motion search
+Быстрые сцены	Fast scenes
+Способ	Method
+Самая яркая картинка	Brightest picture
+Ярче	Brighter
+Поровну	Even
+Экономнее	More economical
+Больше всего экономии	Most savings
+авто	auto
+лучше картинка	better picture
+меньше нагрузка	less load
+обычный	normal
+усиленный	enhanced
+повторять кадр	repeat the frame
+смешивать кадры	blend the frames
+улучшенный	improved
+Функции AMD	AMD features
+Предел	Limit
+Не ниже	Not below
+Не выше	Not above
+Сила	Strength
+Ограничить FPS	Limit FPS
+меньше нагрев и шум	less heat and noise
+плавнее, но отклик не быстрее; лучше от 60 FPS	smoother, but not more responsive; best from 60 FPS
+без движения снижает FPS, бережёт батарею	lowers FPS when nothing moves, saves battery
+быстрее отклик; с Chill не работает. Есть риск с античитами	faster response; does not work with Chill. Some anti-cheat risk
+полезна в 720p и 900p	useful at 720p and 900p
+меняет яркость и контраст ради батареи	changes brightness and contrast to save battery
+Что важнее для Vari-Bright	What matters more for Vari-Bright
+Спрашиваю драйвер AMD…	Asking the AMD driver…
+Античит: прошлая функция AMD, Anti-Lag+, приводила к блокировкам в Counter-Strike 2, и AMD её отключила. Это другая функция, обычный Anti-Lag, но с античитами мы её не проверяли.	Anti-cheat: an earlier AMD feature, Anti-Lag+, led to bans in Counter-Strike 2, and AMD withdrew it. This is a different feature, ordinary Anti-Lag, but we have not tested it with anti-cheats.
+Понимаю, включить	I understand, turn on
+Отмена	Cancel
+Режимы генерации кадров	Frame generation modes
+неизвестно	unknown
+сейчас 	now 
+драйвер не поддерживает	not supported by the driver
+Качество: 	Quality: 
+Режимы: драйвер не даёт менять	Modes: the driver does not allow changes
+Уровень неизвестен	Level unknown
+Настройки драйвера действуют во всех играх, как в программе AMD. Уже запущенную игру иногда нужно перезапустить.	Driver settings apply to all games, as in the AMD app. A game that is already running may need a restart.
+: код 	: code 
+Драйвер не изменил 	The driver did not change 
+, код 	, code 
+Драйвер AMD не найден, код 	AMD driver not found, code 
+В библиотеке AMD нет нужных функций	The AMD library lacks the needed functions
+Запуск библиотеки AMD	AMD library start
+Список видеокарт	Graphics card list
+Настройки графики	Graphics settings
+ограничение FPS	the FPS limit
+предел FPS	the FPS limit
+верхний FPS Chill	the upper Chill FPS
+нижний FPS Chill	the lower Chill FPS
+резкость	sharpening
+степень резкости	the sharpening strength
+генерацию кадров	frame generation
+режим генерации кадров	the frame generation mode
+уровень Vari-Bright	the Vari-Bright level
+Английский язык.	English language.

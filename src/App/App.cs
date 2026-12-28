@@ -11,8 +11,8 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Blaze Buttons")]
-[assembly: AssemblyVersion("5.4.0.0")]
-[assembly: AssemblyFileVersion("5.4.0.0")]
+[assembly: AssemblyVersion("5.5.0.0")]
+[assembly: AssemblyFileVersion("5.5.0.0")]
 
 namespace BlazeButtons
 {
@@ -60,6 +60,9 @@ namespace BlazeButtons
             config = Config.Load(configPath, out problem);
             if (problem != null) Log.Write("ОШИБКА", problem);
             fresh = !File.Exists(configPath);
+            // Кто пользовался программой до перевода, остаётся на русском.
+            if (config.Language != "ru" && config.Language != "en") config.Language = fresh && Lang.SystemEnglish() ? "en" : "ru";
+            Lang.Set(config.Language == "en");
             hub = new InputHub(config.Buttons, Save, live && !check);
             hub.Chooser = delegate(ButtonBinding b, ButtonSetup s) { new ActionForm(b, s, config.Buttons, hub, delegate(string type, string value) { Assign(b, type, value); }, delegate { Save(); ButtonsChanged(); }, SetDebug).Show(this); };
             boot = live ? Native.BootTime() : 0;
@@ -159,8 +162,15 @@ namespace BlazeButtons
             };
 
             ContextMenuStrip trayMenu = new ContextMenuStrip();
-            trayMenu.Items.Add("Открыть", null, delegate { Reveal(); });
-            trayMenu.Items.Add("Выход", null, delegate { exiting = true; Close(); });
+            trayMenu.Items.Add(Ui.T("Открыть"), null, delegate { Reveal(); });
+            trayMenu.Items.Add(Ui.T("Выход"), null, delegate { exiting = true; Close(); });
+            options.Language.Click += delegate
+            {
+                Lang.Set(!Lang.English);
+                config.Language = Lang.English ? "en" : "ru"; Save();
+                trayMenu.Items[0].Text = Ui.T("Открыть"); trayMenu.Items[1].Text = Ui.T("Выход");
+                Relay(this);
+            };
             tray.Icon = Icon; tray.Text = "Blaze Buttons"; tray.ContextMenuStrip = trayMenu; tray.Visible = true;
             tray.DoubleClick += delegate { Reveal(); };
 
@@ -291,6 +301,13 @@ namespace BlazeButtons
             catch (Exception e) { pages[Math.Max(0, page)].Say("Настройки не сохранены: " + e.Message, Ui.Accent); Log.Write("ОШИБКА", "Сохранение: " + e); }
         }
 
+        // Надписи на другом языке другой длины: раскладываем и рисуем всё заново.
+        static void Relay(Control c)
+        {
+            foreach (Control x in c.Controls) Relay(x);
+            c.PerformLayout(); c.Invalidate();
+        }
+
         static string LowName(int percent) { return percent == 0 ? "Не предупреждать" : "На " + percent + "%"; }
 
         // Кнопка в «Настройках»: проверить или поставить найденное.
@@ -332,14 +349,14 @@ namespace BlazeButtons
                     if (!newer)
                     {
                         if (asked) options.Say("Стоит последняя версия, " + Updates.Current + "." + extra, extra == "" ? Ui.Good : Ui.Warn);
-                        else if (extra != "") tray.ShowBalloonTip(5000, "Blaze Buttons", extra.Trim(), ToolTipIcon.Info);
+                        else if (extra != "") tray.ShowBalloonTip(5000, "Blaze Buttons", Ui.T(extra.Trim()), ToolTipIcon.Info);
                         return;
                     }
                     release = r;
                     options.Check.Text = "Обновить до " + r.Version; options.Check.Look = Look.Primary; options.PerformLayout(); options.Check.Invalidate();
                     string s = "Вышла версия " + r.Version + (ahead ? ". Она встанет при следующем запуске программы." : ". Поставить её можно в «Настройках».") + extra;
                     options.Say(s, Ui.Good);
-                    if (!asked) tray.ShowBalloonTip(5000, "Blaze Buttons", s, ToolTipIcon.Info);
+                    if (!asked) tray.ShowBalloonTip(5000, "Blaze Buttons", Ui.T(s), ToolTipIcon.Info);
                 };
             }, asked);
         }
@@ -370,7 +387,7 @@ namespace BlazeButtons
                 config.Known.Add(i.file);
             }
             Save();
-            if (offer.Count > 0) tray.ShowBalloonTip(5000, "Blaze Buttons", "Появились новые модули: " + string.Join(", ", offer.ToArray()) + ". Скачать их можно на странице «Модули».", ToolTipIcon.Info);
+            if (offer.Count > 0) tray.ShowBalloonTip(5000, "Blaze Buttons", Ui.T("Появились новые модули: " + string.Join(", ", offer.ToArray()) + ". Скачать их можно на странице «Модули»."), ToolTipIcon.Info);
             if (add.Count == 0) return;
             modules.Say("Скачиваю новые модули этой версии…", Ui.Warn);
             ThreadPool.QueueUserWorkItem(delegate
@@ -397,7 +414,7 @@ namespace BlazeButtons
         {
             Log.Write("ОШИБКА", "Новые модули не скачаны: " + (e is UserException ? e.Message : e.ToString()));
             modules.Say("Новые модули не скачались: " + e.Message + ". Скачайте их здесь или перезапустите программу.", Ui.Warn);
-            tray.ShowBalloonTip(5000, "Blaze Buttons", "Не все модули новой версии скачались. Подробнее на странице «Модули».", ToolTipIcon.Warning);
+            tray.ShowBalloonTip(5000, "Blaze Buttons", Ui.T("Не все модули новой версии скачались. Подробнее на странице «Модули»."), ToolTipIcon.Warning);
         }
 
         void Online(Func<Action> load, bool asked)
@@ -560,7 +577,7 @@ namespace BlazeButtons
             {
                 e.Cancel = true;
                 Hide();
-                tray.ShowBalloonTip(3000, "Blaze Buttons", "Программа продолжает работать. Полностью закрыть её можно в «Настройках».", ToolTipIcon.Info);
+                tray.ShowBalloonTip(3000, "Blaze Buttons", Ui.T("Программа продолжает работать. Полностью закрыть её можно в «Настройках»."), ToolTipIcon.Info);
                 return;
             }
             tray.Visible = false;
@@ -626,13 +643,13 @@ namespace BlazeButtons
             {
                 try { first = one.WaitOne(Array.IndexOf(args, "--wait") >= 0 ? 5000 : 0); }
                 catch (AbandonedMutexException) { first = true; }
-                if (!first) { MessageBox.Show("Blaze Buttons уже работает. Значок находится рядом с часами.", "Blaze Buttons"); return 0; }
+                if (!first) { Lang.Set(Lang.SystemEnglish()); MessageBox.Show(Ui.T("Blaze Buttons уже работает. Значок находится рядом с часами."), "Blaze Buttons"); return 0; }
                 if (windows) Native.SetProcessDPIAware();
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 Log.Start(Path.Combine(dir, "logs"));
                 Log.Write("СТАРТ", "Blaze Buttons " + Assembly.GetExecutingAssembly().GetName().Version + ", " + Environment.OSVersion + ", x64=" + Environment.Is64BitProcess);
-                AppDomain.CurrentDomain.UnhandledException += delegate(object o, UnhandledExceptionEventArgs e) { Log.Write("СБОЙ", "" + e.ExceptionObject); Log.Stop(); MessageBox.Show("Программа остановилась из-за ошибки. Подробности в журнале:\n" + Log.FilePath, "Blaze Buttons"); };
+                AppDomain.CurrentDomain.UnhandledException += delegate(object o, UnhandledExceptionEventArgs e) { Log.Write("СБОЙ", "" + e.ExceptionObject); Log.Stop(); MessageBox.Show(Ui.T("Программа остановилась из-за ошибки. Подробности в журнале:\n") + Log.FilePath, "Blaze Buttons"); };
                 Application.ThreadException += delegate(object o, ThreadExceptionEventArgs e) { Log.Write("СБОЙ", "" + e.Exception); };
                 using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) Ui.Setup(g.DpiX, Screen.PrimaryScreen.WorkingArea.Size);
                 if (Array.IndexOf(args, "--check") < 0 && File.Exists(Updates.Ready(dir) + ".txt"))

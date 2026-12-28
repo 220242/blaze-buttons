@@ -1,0 +1,632 @@
+Оверлей: показать, сменить, убрать	Overlay: show, switch, hide
+Экранная клавиатура	On-screen keyboard
+Ничего не делать	Do nothing
+Открыть Steam	Open Steam
+Открыть Xbox	Open Xbox
+Диспетчер задач	Task Manager
+Переключить окно (Alt+Tab)	Switch window (Alt+Tab)
+Снимок экрана (Win+PrtSc)	Screenshot (Win+PrtSc)
+Рабочий стол (Win+D)	Desktop (Win+D)
+Весь экран (Alt+Enter)	Full screen (Alt+Enter)
+Закрыть окно (Alt+F4)	Close window (Alt+F4)
+Громче	Volume up
+Тише	Volume down
+Без звука	Mute
+Музыка: пауза	Music: play/pause
+у действия нужны Type, Items и Run	an action needs Type, Items and Run
+действие «	the action “
+» уже есть	” already exists
+Клавиши 	Keys 
+Открыть 	Open 
+Уже удалено	Already deleted
+Нужен выключенный модуль	Needs a module that is off
+» есть только в выключенном модуле	” exists only in a module that is off
+непонятное сочетание: 	unknown shortcut: 
+ДЕЙСТВИЕ	ACTION
+: код 	: code 
+библиотека AMD не найдена, код 	AMD library not found, code 
+в библиотеке AMD нет нужных функций	the AMD library lacks the needed functions
+запуск библиотеки AMD	AMD library start
+список видеокарт	graphics card list
+видеокарта	graphics card
+настройки графики	graphics settings
+Драйвер не изменил ограничение FPS, код 	The driver did not change the FPS limit, code 
+Драйвер не изменил генерацию кадров, код 	The driver did not change frame generation, code 
+показатели видеокарты	graphics card readings
+показатели недоступны, код 	readings unavailable, code 
+библиотека AMD не ответила	the AMD library did not respond
+библиотека AMD остановилась с ошибкой 	the AMD library stopped with error 
+недоступно	unavailable
+включено	on
+выключено	off
+Устройство	Device
+Модули	Modules
+версия 	version 
+\nот администратора	\nas administrator
+Из модулей	From modules
+чтобы изменить, запустите программу от администратора	to change this, run the app as administrator
+Вывод оверлея данных	Data overlay output
+RTSS встраивается в саму игру. Античит может не пустить в игру или принять его за чит.	RTSS injects itself into the game. An anti-cheat may refuse to start the game or take it for a cheat.
+Понимаю, через RTSS	I understand, use RTSS
+Отмена	Cancel
+Обычно это окно поверх игры, а если игра его закрывает и запущен RTSS, то через него. RTSS может не понравиться античиту.	Normally a window over the game; if the game covers it and RTSS is running, then through RTSS. Anti-cheats may dislike RTSS.
+Всегда окно поверх игры.	Always a window over the game.
+RTSS найден. Место текста на экране задаётся в нём.	RTSS found. The position of the text is set in RTSS itself.
+RTSS не запущен: это отдельная программа RivaTuner Statistics Server. Пока оверлей выводится окном.	RTSS is not running: it is a separate app, RivaTuner Statistics Server. For now the overlay is shown as a window.
+Предупреждать о низком заряде	Low battery warning
+сейчас версия 	current version 
+Обновления с GitHub	Updates from GitHub
+Открыть	Open
+Выход	Exit
+Сведения ещё собираются, попробуйте через несколько секунд.	Still collecting the details, try again in a few seconds.
+Настройки не сохранены: 	Settings were not saved: 
+Не предупреждать	Never warn
+На 	At 
+Поставить версию 	Install version 
+? Программа перезапустится.	? The app will restart.
+Обновить	Update
+Что нового	What's new
+Не сейчас	Not now
+Загружаю версию 	Downloading version 
+Настройки	Settings
+Спрашиваю GitHub…	Asking GitHub…
+, проверено в 	, checked at 
+Стоит последняя версия, 	You have the latest version, 
+Обновить до 	Update to 
+Вышла версия 	New version available: 
+. Она встанет при следующем запуске программы.	. It will be installed the next time the app starts.
+. Поставить её можно в «Настройках».	. You can install it in Settings.
+ Есть новые версии модулей: 	 New module versions are available: 
+. Выберите нужные на странице «Модули».	. Choose the ones you want on the Modules page.
+Установить	Install
+Появились новые модули: 	New modules are available: 
+. Скачать их можно на странице «Модули».	. You can download them on the Modules page.
+Скачиваю новые модули этой версии…	Downloading the new modules of this version…
+Новые модули не скачались: 	New modules were not downloaded: 
+. Скачайте их здесь или перезапустите программу.	. Download them here or restart the app.
+Не все модули новой версии скачались. Подробнее на странице «Модули».	Some modules of the new version were not downloaded. See the Modules page.
+Не получилось: 	Did not work: 
+Запуск от администратора отменён.	Starting as administrator was cancelled.
+Батарея 20%, хватит примерно на 35 мин	Battery 20%, about 35 min left
+Не получилось изменить автозапуск: 	Could not change autostart: 
+Готово: пресеты будут работать сразу после входа в Windows.	Done: presets will work right after you sign in to Windows.
+Автозапуск снова обычный, без прав администратора.	Autostart is back to normal, without administrator rights.
+Программа продолжает работать. Полностью закрыть её можно в «Настройках».	The app keeps running. You can close it completely in Settings.
+Blaze Buttons уже работает. Значок находится рядом с часами.	Blaze Buttons is already running. Its icon is next to the clock.
+Программа остановилась из-за ошибки. Подробности в журнале:\n	The app stopped because of an error. Details are in the log:\n
+<RegistrationInfo><Description>Blaze Buttons: кнопки и пресеты мощности</Description></RegistrationInfo>	<RegistrationInfo><Description>Blaze Buttons: buttons and power presets</Description></RegistrationInfo>
+планировщик Windows не ответил	Windows Task Scheduler did not respond
+планировщик Windows вернул код 	Windows Task Scheduler returned code 
+Батарея 	Battery 
+, хватит примерно на 	, about 
+ мин	 min
+ ч 	 h 
+Эта программа	This app
+Клавиши	Keys
+Записать сигнал	Record signal
+Проверить	Test
+Назад	Back
+Сигнал этой кнопки не записан. Нажмите «Записать сигнал».	No signal is recorded for this button. Tap “Record signal”.
+Сейчас: 	Now: 
+Своя программа…	Your own app…
+выбрать файл или ярлык	choose a file or shortcut
+Ссылка…	Link…
+сайт или steam://	a website or steam://
+Своё сочетание…	Your own shortcut…
+собрать на экранной клавиатуре	build it on the on-screen keyboard
+Сочетание клавиш	Keyboard shortcut
+создать и сразу назначить	create and assign right away
+Этой кнопке пока ничего не назначено.	Nothing is assigned to this button yet.
+Проверено.	Tested.
+Запись отменена.	Recording cancelled.
+Подождите секунду, ничего не трогайте…	Wait a second, don't touch anything…
+Этот сигнал уже записан для «	This signal is already recorded for “
+Записано: 	Recorded: 
+Сигнал от кнопки не найден. Подробности в журнале.	No signal from the button was found. Details are in the log.
+Теперь нажмите и отпустите кнопку «	Now press and release “
+HID отчёт 	HID report 
+, байт 	, byte 
+, бит 	, bit 
+кнопка Xbox	Xbox button
+удерживать около секунды	hold for about a second
+обе кнопки вместе	both buttons together
+Тихий	Quiet
+Сбалансированный	Balanced
+Производительность	Performance
+файл пуст	the file is empty
+кнопка без Id	button without Id
+Настройки не прочитаны (	Settings could not be read (
+), копия: 	), copy: 
+без имени	unnamed
+нужен запуск от администратора	needs to run as administrator
+Накопители	Storage
+Температура	Temperature
+Память	Memory
+Процессор и видео	Processor and graphics
+Система	System
+Не прочитано	Not read
+Батарея	Battery
+Состояние	State
+батарея не найдена	battery not found
+Износ	Wear
+Ёмкость	Capacity
+ из 	 of 
+ по паспорту	 design capacity
+Заряд	Charge
+неизвестно	unknown
+заряжается, 	charging, 
+разряжается, 	discharging, 
+питание от сети	on mains power
+от батареи	on battery
+Циклы	Cycles
+устройство не сообщает	the device does not report it
+ Вт·ч	 Wh
+ Вт	 W
+ ГиБ	 GiB
+   Износ и температура	   Wear and temperature
+   Износ	   Wear
+   Температура	   Temperature
+   Наработка	   Power-on time
+ ч	 h
+накопитель не сообщает	the drive does not report it
+Диск 	Disk 
+свободно 	free 
+Датчики платы	Board sensors
+тип 	type 
+Установлено	Installed
+ МТ/с, 	 MT/s, 
+Доступно Windows	Available to Windows
+ ГиБ, остальное занимает видеокарта	 GiB, the rest is used by the graphics card
+Процессор	Processor
+, ядер 	, cores: 
+, потоков 	, threads: 
+Видео	Graphics
+, драйвер 	, driver 
+ от 	 of 
+Экран	Screen
+ Гц	 Hz
+Модель	Model
+, сборка 	, build 
+Устройства с ошибками	Devices with errors
+нет	none
+Ошибка устройства	Device error
+, код 	, code 
+Blaze Buttons, сведения об устройстве, 	Blaze Buttons, device details, 
+Серийные номера и MAC-адреса не записываются.	Serial numbers and MAC addresses are not recorded.
+Плата	Board
+Память (модули)	Memory (modules)
+[Износ и температура накопителей (нужен запуск от администратора)]	[Storage wear and temperature (needs to run as administrator)]
+Тома	Volumes
+Датчики температуры (нужен запуск от администратора)	Temperature sensors (needs to run as administrator)
+Сетевые адаптеры	Network adapters
+Звук	Sound
+Драйверы 	Drivers 
+Устройства с ошибкой	Devices with an error
+  версия 	  version 
+  нет данных	  no data
+  не прочитано: 	  not read: 
+исправен	healthy
+предупреждение	warning
+неисправен	failing
+[Батарея]	[Battery]
+  износ: 	  wear: 
+: нет данных	: no data
+: не прочитано, 	: not read, 
+Добавьте показатели на вкладке внизу	Add readings on the tab below
+Убрать	Remove
+Худшие 1%	1% lows
+График кадров	Frame graph
+Общая видеопамять	Shared video memory
+Частота видеопам.	Video mem. clock
+Ядра ЦП	CPU cores
+Мощность ЦП и ГПУ	CPU and GPU power
+Вентилятор	Fan
+Нагрузка диска	Disk load
+Ватты батареи	Battery watts
+Скорость зарядки	Charging rate
+Напряжение	Voltage
+Время батареи	Battery time
+Режим Windows	Windows mode
+Показатели	Readings
+Строки и место	Rows and position
+Текст	Text
+Цвета	Colours
+Пресет	Preset
+Отменить	Undo
+Готово	Done
+Место	Position
+Где показывать: 	Where to show: 
+Цвет	Colour
+Цвет: 	Colour: 
+Подпись	Label
+Разложить	Arrange
+В 1 строку	In 1 row
+В 2 строки	In 2 rows
+В 3 строки	In 3 rows
+В 4 строки	In 4 rows
+Каждую группу на своей строке	Each group in its own row
+Собрать всё в одно место	Gather everything in one place
+Числа	Numbers
+Подряд	Inline
+Ровными колонками	Even columns
+Промежутки	Spacing
+Просторно	Roomy
+Компактно	Compact
+Черта между группами	Line between groups
+Размер	Size
+Шрифт	Font
+Подписи	Labels
+Русские	Russian
+Английские	English
+Мелкие	Small
+Как числа	Same as numbers
+FPS и память	FPS and memory
+Занято	Used
+Занято/всего	Used/total
+Непрозрачность фона	Background opacity
+Форма фона	Background shape
+Скруглённая карточка	Rounded card
+Чёрный прямоугольник	Black rectangle
+Название пресета	Preset name
+Название	Name
+Кнопка	Button
+Листать этот пресет кнопкой	Include this preset when switching with the button
+Начать с набора	Start from a template
+Удалить пресет	Delete preset
+Удалить пресет «	Delete preset “
+Удалить	Delete
+Оставить	Keep
+Удаление	Deletion
+. Античит: читает список библиотек игры	. Anti-cheat: reads the game's list of libraries
+Коснитесь показателя, чтобы выбрать, или тащите его пальцем: в другую строку, между строк или в другое место экрана. Вниз, на панель, значит убрать.	Tap a reading to select it, or drag it: to another row, between rows or to another place on the screen. Drag it down to the panel to remove it.
+ Чтобы поместиться, оверлей уменьшен до 	 To fit, the overlay is scaled down to 
+← Стереть	← Backspace
+Пробел	Space
+Меню	Menu
+Пред.	Prev
+Пауза ►	Pause ►
+След.	Next
+Очистить	Clear
+Коснитесь одной или нескольких клавиш	Tap one or more keys
+Программы и ярлыки|*.exe;*.lnk;*.url|Все файлы|*.*	Apps and shortcuts|*.exe;*.lnk;*.url|All files|*.*
+Ссылка, например https://youtube.com	Link, for example https://youtube.com
+; ядро 	; core 
+ кадров, пришли 	 frames, last 
+ с назад, метка 	 s ago, timestamp 
+ с назад	 s ago
+; от процесса 	; from process 
+ кадров нет	 no frames
+, странных меток 	, odd timestamps: 
+FPS виден только после запуска от администратора.	FPS is visible only when the app runs as administrator.
+Windows не дала считать кадры: 	Windows did not allow counting frames: 
+Не включились события DXGI: 	DXGI events were not enabled: 
+Не открылся поток кадров: 	The frame stream did not open: 
+игра не дала посмотреть свои библиотеки, код 	the game did not let its libraries be viewed, code 
+список библиотек не прочитан, код 	the list of libraries was not read, code 
+по библиотекам не понять (	the libraries do not tell (
+кнопками уже управляет другой модуль	another module already controls the buttons
+: поля	: fields
+; методы	; methods
+ОТЛАДКА	DEBUG
+включена на 15 минут	on for 15 minutes
+выключена	off
+ГПУ	GPU
+ВИДЕО	VRAM
+ЦП	CPU
+ПАМЯТЬ	MEMORY
+ВЕНТ	FAN
+ДИСК	DISK
+СЕТЬ	NET
+БАТАРЕЯ	BATTERY
+НПУ	NPU
+ПИТАНИЕ	POWER
+По группам	By group
+Белые	White
+Зелёные	Green
+Янтарные	Amber
+Голубые	Blue
+Красные	Red
+Как на Steam Deck	Like Steam Deck
+Как у всех	Same as the rest
+Белый	White
+Зелёный	Green
+Янтарный	Amber
+Голубой	Blue
+Красный	Red
+Сиреневый	Lilac
+Серый	Grey
+, жирный	, bold
+МГц	MHz
+Вт	W
+ч	h
+ГБ	GB
+ГБ общей	GB shared
+мс	ms
+об/мин	rpm
+МБ/с	MB/s
+Мбит/с ↓	Mbit/s ↓
+Мбит/с ↑	Mbit/s ↑
+%/ч	%/h
+В	V
+в Windows	in Windows
+Вт предел	W limit
+ВП	VRAM
+ОЗУ	RAM
+БАТ	BAT
+ПИТ	PWR
+общ.	shared
+Вт макс	W max
+Для 	For 
+Рассчитан на 	Made for 
+Модуль «	The module “
+» сделан для 	” is made for 
+. На этом устройстве он может не работать или навредить, включаете на свой страх и риск.	. On this device it may not work or may do harm; you turn it on at your own risk.
+Всё равно включить	Turn on anyway
+Античит:	Anti-cheat:
+» и античиты: 	” and anti-cheats: 
+Понимаю, включить	I understand, turn on
+Античит: 	Anti-cheat: 
+встроенный	built-in
+автор не указан	author not given
+файл не читается: 	the file cannot be read: 
+Встроен	Built in
+Не подходит	Not compatible
+Установлен	Installed
+Имя занято	Name taken
+это имя занято встроенным модулем	this name belongs to a built-in module
+в файле больше одного модуля	the file contains more than one module
+в файле нет открытого класса, который наследует Module	the file has no public class derived from Module
+Id модуля должен состоять из латинских букв и цифр	a module Id must consist of Latin letters and digits
+модуль с Id «	a module with the Id “
+» уже запущен	” is already running
+собран для другой версии программы	built for another version of the app
+настройки не сохранены: 	settings were not saved: 
+нужна Windows	Windows is required
+Аргументы без пробелов и кавычек: 	Arguments without spaces and quotes: 
+нет ответа за 	no answer in 
+ секунд	 seconds
+файл модуля изменился, перезапустите программу	the module file has changed, restart the app
+отдельный процесс остановился с ошибкой 	the separate process stopped with error 
+ занимает экран монопольно, окно поверх неё не видно. Выберите в игре «без рамки» или запустите RTSS.	 runs in exclusive full screen, so a window over it is not visible. Choose “borderless” in the game or start RTSS.
+RTSS не запущен, поэтому оверлей выводится окном.	RTSS is not running, so the overlay is shown as a window.
+выбран	selected
+коснитесь	tap
+Листать: да	In rotation: yes
+Листать: нет	In rotation: no
+Изменить	Edit
++  Новый пресет	+  New preset
+пусто	empty
+Назначенная кнопка показывает оверлей, листает пресеты с отметкой «Листать: да» и убирает его.	The assigned button shows the overlay, goes through the presets marked “In rotation: yes” and hides it.
+Показывать поверх игры	Show over games
+в самой программе он скрыт	it is hidden inside this app
+Оверлей данных	Data overlay
+Оверлей	Overlay
+Античит: показатель «DirectX / Vulkan» читает список библиотек игры. Для сетевых игр его лучше убрать из пресета.	Anti-cheat: the “DirectX / Vulkan” reading looks at the game's list of libraries. For online games it is better to remove it from the preset.
+Копия выбранного: 	Copy of the selected one: 
+Новый пресет	New preset
+Копия	Copy
+неизвестна (	unknown (
+Режим: нажмите кнопку	Mode: press the button
+намечено: обновить	planned: update
+намечено: скачать	planned: download
+намечено: включить	planned: turn on
+намечено: выключить	planned: turn off
+намечено: удалить	planned: delete
+удалён, ждёт перезапуска	deleted, waits for a restart
+не работает	does not work
+файл изменился, выключен	file changed, turned off
+ждёт перезапуска	waits for a restart
+нужна новая программа	needs a newer app
+имя занято	name taken
+доступен	available
+есть новая версия	new version
+выключен	off
+работает, версия пропущена	works, version skipped
+работает	works
+репозиторий программы	the app's repository
+Сторонние модули	Third-party modules
+из каталога программы	from the app's catalogue
+сторонний репозиторий	third-party repository
+Из папки modules	From the modules folder
+в репозиториях не найдены	not found in the repositories
+, нажмите «Проверить обновления»	, tap “Check for updates”
+Модуль	Module
+Стоит	Installed
+Доступна	Available
+Отметьте модули и выберите действие внизу. Меняется всё разом, кнопкой «Применить».	Select modules and choose an action below. Everything changes at once, with “Apply”.
+Проверить обновления	Check for updates
+Репозитории	Repositories
+Применить	Apply
+Скачать	Download
+Включить	Turn on
+Выключить	Turn off
+Подробнее	Details
+Применить: 	Apply: 
+Перезапустить	Restart
+» не из этой программы. Он сможет всё, что и она.	” is not part of this app. It will be able to do everything the app can.
+ Автор: 	 Author: 
+не указан	not given
+, репозиторий 	, repository 
+Доверяю	I trust it
+Намечено действий: 	Actions planned: 
+. Пока ничего не изменилось, нажмите «Применить».	. Nothing has changed yet, tap “Apply”.
+обновить	update
+скачать	download
+включить	turn on
+выключить	turn off
+удалить	delete
+? Программа перезапустится, настройки модулей останутся.	? The app will restart, module settings will stay.
+Загружаю…	Downloading…
+Применилось не всё. 	Not everything was applied. 
+Ничего не изменилось	Nothing has changed
+Проверяю обновления…	Checking for updates…
+сторонние модули	third-party modules
+Проверено в 	Checked at 
+Новых версий нет	No new versions
+Новых версий: 	New versions: 
+, можно скачать: 	, available to download: 
+Проверено не всё. 	Not everything was checked. 
+Не получилось	Did not work
+История изменений	Change history
+Открыть страницу модуля	Open the module's page
+Снова предлагать эту версию	Offer this version again
+Пропустить эту версию	Skip this version
+, стоит 	, installed: 
+, доступна 	, available: 
+\nАнтичит: 	\nAnti-cheat: 
+\nВ версии 	\nIn version 
+Открыть папку modules	Open the modules folder
+Версия снова предлагается.	The version is offered again.
+О версии 	No more reminders about version 
+ больше не напомню, следующую предложу.	 ; the next one will be offered.
+У модуля нет своей страницы.	The module has no page of its own.
+ (программа)	 (the app)
+Добавить репозиторий…	Add a repository…
+Репозитории модулей	Module repositories
+Открыть страницу	Open the page
+Убрать из списка	Remove from the list
+ убран. Скачанные из него модули остались, удалить их можно здесь же.	 removed. Modules downloaded from it stay; you can delete them right here.
+Репозиторий: владелец/проект	Repository: owner/project
+Это не похоже на репозиторий GitHub. Пример: имя/проект.	This does not look like a GitHub repository. Example: name/project.
+ уже в списке.	 is already in the list.
+Модули из 	Modules from 
+ смогут всё, что и сама программа	 will be able to do everything the app can
+Доверяю, добавить	I trust it, add
+Загружаю список 	Loading the list of 
+ничего не выложено	nothing has been published
+нет файла catalog.json	there is no catalog.json file
+ добавлен, модулей в нём: 	 added, modules in it: 
+Подробный файл	Detailed file
+Показать износ SSD	Show SSD wear
+Собираю сведения…	Collecting details…
+Обновлено в 	Updated at 
+. Список можно листать.	. The list can be scrolled.
+Журнал	Log
+Запускать вместе с Windows	Start with Windows
+программа откроется в значке у часов	the app opens as an icon next to the clock
+С правами администратора	As administrator
+нужно, чтобы пресеты работали сразу после включения	needed for presets to work right after start-up
+Подробный журнал	Detailed log
+на 15 минут, если что-то не работает	for 15 minutes, if something does not work
+если какая-то игра его закрывает	if some game covers it
+поверх игры, затем ещё раз на 10% и 5%	over the game, then again at 10% and 5%
+Обновления	Updates
+Открыть папку	Open folder
+Закрыть программу	Close the app
+Слева сверху	Top left
+По центру сверху	Top centre
+Справа сверху	Top right
+Слева снизу	Bottom left
+По центру снизу	Bottom centre
+Справа снизу	Bottom right
+Свой набор	Custom set
+Одна строка	One row
+Steam Deck 2: строка	Steam Deck 2: row
+Steam Deck 3: подробно	Steam Deck 3: detailed
+Steam Deck 4: всё	Steam Deck 4: everything
+Свой	Custom
+Строка	Row
+Сам выбирает	Choose automatically
+Окно поверх игры	Window over the game
+Через RTSS	Through RTSS
+Худшие 1% за 30 секунд	1% lows over 30 seconds
+Время кадра	Frame time
+DirectX, Vulkan или OpenGL	DirectX, Vulkan or OpenGL
+График времени кадра	Frame time graph
+ мс	 ms
+Загрузка ГПУ	GPU load
+Частота ГПУ	GPU clock
+Температура ГПУ	GPU temperature
+Мощность ГПУ	GPU power
+Видеопамять	Video memory
+Частота видеопамяти	Video memory clock
+Загрузка ЦП	CPU load
+Загрузка по ядрам ЦП	CPU load per core
+ потоков	 threads
+Частота ЦП	CPU clock
+Температура ЦП	CPU temperature
+Мощность ЦП вместе с ГПУ	CPU power together with the GPU
+Загрузка НПУ	NPU load
+Обороты вентилятора	Fan speed
+Скорость диска	Disk speed
+Сеть: приём	Network: download
+Сеть: отправка	Network: upload
+Режим устройства	Device mode
+Режим питания Windows	Windows power mode
+Откуда питание	Power source
+От батареи	On battery
+Заряжается	Charging
+От сети	On mains
+Зарядки не хватает	Charger too weak
+Предел мощности	Power limit
+Заряд батареи	Battery charge
+Расход или зарядка батареи	Battery drain or charging
+Скорость зарядки или разряда	Charge or discharge rate
+Напряжение батареи	Battery voltage
+Время до разряда или зарядки	Time to empty or full
+Часы	Clock
+показатель «	the reading “
+Показатель выключенного модуля	Reading of a module that is off
+Датчики	Sensors
+PDH, код 	PDH, code 
+Новый	New
+включён	on
+пик 	max 
+Здесь	Here
+Закрыть	Close
+Сообщать о новых	Notify about new ones
+Ставить программу при запуске	Install the app at start-up
+Не проверять	Do not check
+адрес не на GitHub	the address is not on GitHub
+соединение не защищено	the connection is not secure
+файл слишком большой	the file is too large
+на GitHub пока ничего не выложено	nothing has been published on GitHub yet
+GitHub просит подождать, попробуйте через час	GitHub asks to wait, try again in an hour
+GitHub ответил ошибкой 	GitHub answered with error 
+нет связи с GitHub	no connection to GitHub
+ответ GitHub не разобран	GitHub's answer was not understood
+у выпуска непонятный номер	the release has an odd number
+в выпуске 	release 
+ нет архива 	 has no archive 
+у архива выпуска нет контрольной суммы	the release archive has no checksum
+архив скачался с ошибкой: контрольная сумма не совпала	the archive was downloaded with an error: the checksum does not match
+в архиве лишний файл 	unexpected file in the archive: 
+архив слишком большой	the archive is too large
+архив повреждён	the archive is damaged
+в архиве нет программы	the archive does not contain the app
+архив сжат незнакомым способом	the archive uses an unknown compression method
+скачанный архив изменился	the downloaded archive has changed
+в архиве версия 	the archive has version 
+, а уже стоит 	, but the installed one is 
+в архиве другая программа	the archive contains a different app
+программа в архиве повреждена	the app in the archive is damaged
+файл не совпал с каталогом: контрольная сумма другая	the file does not match the catalogue: the checksum differs
+Экономия заряда	Battery saver
+Экономичный	Efficient
+Баланс	Balanced
+Высокая мощность	High performance
+Максимум	Maximum
+NPU не найден	NPU not found
+# Названия и описания своих модулей: их видно в таблице, даже если модуль не скачан или выключен.
+Функции драйвера Radeon: предел FPS, генерация кадров AFMF, Chill, Anti-Lag, резкость, Vari-Bright	Radeon driver features: FPS limit, AFMF frame generation, Chill, Anti-Lag, sharpening, Vari-Bright
+Кривая заряда с историей, износ, расход по играм и во сне, время до нужного процента, предупреждение о слабой зарядке	Charge curve with history, wear, drain per game and in sleep, time to a chosen percent, weak charger warning
+Замеры FPS	FPS benchmark
+Замер на минуту одной кнопкой и таблица прогонов: FPS, худшие 1%, ватты	One-minute benchmark with one button and a table of runs: FPS, 1% lows, watts
+Кнопки	Buttons
+Свои действия на дополнительных кнопках: нажатия, удержания, сочетание	Your own actions on the extra buttons: presses, holds, a combination
+Игра	Game
+Автомощность	Auto power
+Автомощность: держит заданный FPS наименьшими ваттами	Auto power: keeps the chosen FPS with the fewest watts
+Макросы	Macros
+Цепочки нажатий на одну кнопку, запись с клавиатуры, скрипты в духе UOPilot. Античит: в сетевых играх макросы и скрипты часто запрещены, за них могут заблокировать аккаунт	Chains of presses on one button, recording from a keyboard, scripts in the spirit of UOPilot. Anti-cheat: in online games macros and scripts are often forbidden and can get the account banned
+Цепочки нажатий на одну кнопку, запись с клавиатуры, скрипты в духе UOPilot	Chains of presses on one button, recording from a keyboard, scripts in the spirit of UOPilot
+в сетевых играх макросы и скрипты часто запрещены, за них могут заблокировать аккаунт	in online games macros and scripts are often forbidden and can get the account banned
+Быстрое меню	Quick menu
+Окно поверх игры: пресеты мощности, яркость, громкость, частота экрана, переключатели модулей	A window over the game: power presets, brightness, volume, refresh rate, module switches
+Режимы	Modes
+Надпись при смене режима производительности, если его сообщает модуль кнопок	A label when the performance mode changes, if the button module reports it
+Мощность	Power
+Пресеты ватт, предел температуры и андервольт для Ryzen через драйвер PawnIO. Античит: некоторые, например FACEIT, не запускали игру, пока в системе есть драйвер PawnIO	Watt presets, temperature limit and undervolt for Ryzen through the PawnIO driver. Anti-cheat: some, for example FACEIT, did not start the game while the PawnIO driver was in the system
+Пресеты ватт, предел температуры и андервольт для Ryzen через драйвер PawnIO	Watt presets, temperature limit and undervolt for Ryzen through the PawnIO driver
+некоторые, например FACEIT, не запускали игру, пока в системе есть драйвер PawnIO	some, for example FACEIT, did not start the game while the PawnIO driver was in the system
+Прочитать заново	Read again

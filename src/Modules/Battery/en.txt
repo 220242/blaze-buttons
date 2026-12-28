@@ -1,0 +1,78 @@
+Батарея	Battery
+Кривая заряда с историей, износ, расход по играм и во сне, время до нужного процента, предупреждение о слабой зарядке	Charge curve with history, wear, drain per game and in sleep, time to a chosen percent, weak charger warning
+Время до нужного процента	Time to the chosen percent
+БАТАРЕЯ	BATTERY
+ч	h
+ Вт	 W
+Зарядка слабая, батарея теряет 	Weak charger, the battery is losing 
+Заряд	Charge
+Износ	Wear
+Расход	Drain
+Сон	Sleep
+6 часов	6 hours
+Сутки	Day
+Неделя	Week
+Месяц	Month
+Нужный процент	Chosen percent
+Слабая зарядка	Weak charger
+предупреждать поверх игры	warn over the game
+Батареи нет	No battery
+Windows не видит батарею в этом устройстве.	Windows does not see a battery in this device.
+от сети, не заряжается	on mains power, not charging
+от батареи	on battery
+от сети, но теряет 	on mains power, but losing 
+заряжается, 	charging, 
+от батареи, 	on battery, 
+До 	To 
+уже больше	already above
+уже меньше	already below
+считаю	working it out
+До разряда	To empty
+До полного	To full
+Зарядка не покрывает расход. Помогут зарядка помощнее или меньшая мощность процессора.	The charger does not cover the drain. A stronger charger or a lower processor power will help.
+Истории Windows нет: 	No Windows history: 
+В батарее 	The battery holds 
+ из 	 of 
+ Вт·ч.	 Wh.
+не меньше 	at least 
+Коснитесь графика, чтобы увидеть значение.	Tap the graph to see a value.
+Спрашиваю Windows…	Asking Windows…
+Windows не отдала историю ёмкости.	Windows did not provide the capacity history.
+Обычно держит 	Usually holds 
+% заводской ёмкости, последняя оценка 	% of the design capacity, latest estimate 
+ Циклов: 	 Cycles: 
+ Точки скачут на несколько процентов, это обычная погрешность: смотрите на линию.	 The dots jump by a few percent, which is a normal error: look at the line.
+Остальное (не на весь экран)	Other (not full screen)
+% в час	% per hour
+Игра	Game
+Играли	Played
+Хватит на	Lasts for
+Пока пусто. Поиграйте от батареи хотя бы пять минут.	Empty so far. Play on battery for at least five minutes.
+Только от батареи, за последние 30 дней. Считаю программы, открытые на весь экран. «Хватит на»: время от 100% до нуля.	On battery only, last 30 days. Counts full-screen apps. “Lasts for”: time from 100% to zero.
+гибернация или выключена	hibernation or switched off
+сон	sleep
+Начало	Start
+Длилось	Duration
+Ушло	Lost
+Скорость	Rate
+Что это было	What it was
+Пока пусто. Здесь будут сны от батареи длиннее десяти минут.	Empty so far. Sleeps on battery longer than ten minutes will appear here.
+Только от батареи, по записям Windows.	On battery only, from Windows records.
+В обычном сне уходит в среднем 	Ordinary sleep uses on average 
+% в час, за ночь (8 часов) около 	% per hour, about this much per night (8 hours): 
+%. Только от батареи, по записям Windows.	%. On battery only, from Windows records.
+Записей за это время пока нет	No records for this time yet
+от сети	on mains
+сон или нет записей	sleep or no records
+заряжалась, 	was charging, 
+ёмкость от заводской	capacity vs design
+отдельные оценки контроллера	separate controller estimates
+, оценка 	, estimate 
+ Вт·ч	 Wh
+Windows не ответила на запрос истории батареи	Windows did not respond to the battery history request
+Windows не отдала историю батареи, код 	Windows did not provide the battery history, code 
+меньше минуты	less than a minute
+ мин	 min
+ ч	 h
+ дн 	 d 
+Английский язык.	English language.

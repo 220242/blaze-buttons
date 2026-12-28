@@ -53,7 +53,7 @@ namespace BlazeButtons.Macros
             test = new Btn("Проверить", Look.Normal, Test);
             done = new Btn("Готово", Look.Primary, Close);
             pick = new Btn("Взять с экрана", Look.Normal, FromScreen);
-            for (int i = 0; i < Parts.GetLength(0); i++) { string s = Parts[i, 1]; parts.Add(new Chip(Parts[i, 0], delegate { Insert(s); })); }
+            for (int i = 0; i < Parts.GetLength(0); i++) { string s = Parts[i, 1]; parts.Add(new Chip(Parts[i, 0], delegate { Insert(Ui.T(s)); })); }
             once = new Chip("Один раз", delegate { m.Repeat = 1; save(); Fill(); });
             loop = new Chip("До второго нажатия", delegate { m.Repeat = 0; save(); Fill(); });
             assign = new Chip("Назначить…", delegate { Assign(); Fill(); });
@@ -109,7 +109,7 @@ namespace BlazeButtons.Macros
             string path;
             using (OpenFileDialog d = new OpenFileDialog())
             {
-                d.Filter = "Скрипты и тексты|*.txt;*.uop|Все файлы|*.*";
+                d.Filter = Ui.T("Скрипты и тексты|*.txt;*.uop|Все файлы|*.*");
                 if (d.ShowDialog(this) != DialogResult.OK) return;
                 path = d.FileName;
             }
@@ -161,7 +161,7 @@ namespace BlazeButtons.Macros
                     if (i == 0) Insert("left " + at);
                     else if (i == 1) Insert("if " + at + " " + f.Color + "\n    \nend_if");
                     else if (i == 2) Insert("while_not " + at + " " + f.Color + "\n    wait 100\nend_while");
-                    else if (i == 3) Insert("// точка " + at + ", цвет " + f.Color);
+                    else if (i == 3) Insert(Ui.T("// точка ") + at + ", цвет " + f.Color);
                 }
             });
         }

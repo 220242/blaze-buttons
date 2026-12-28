@@ -143,9 +143,11 @@ namespace BlazeButtons
             Metric.All = metrics; Clock.Now = realClock; BatteryModule.Read = realRead; BatteryModule.Windows = realReport; BatteryModule.Front = realFront;
         }
 
-        static void Until(Func<bool> done)
+        static void Until(Func<bool> done) { Until(done, 5000); }
+
+        static void Until(Func<bool> done, int ms)
         {
-            DateTime end = DateTime.UtcNow.AddSeconds(5);
+            DateTime end = DateTime.UtcNow.AddMilliseconds(ms);
             while (!done() && DateTime.UtcNow < end) { Application.DoEvents(); System.Threading.Thread.Sleep(10); }
         }
     }

@@ -12,7 +12,7 @@ ref=${2:?укажите папку с библиотеками .NET Framework 4.
 mkdir -p "$out/modules"
 opts="-langversion:5 -unsafe -optimize -platform:x64 -nostdlib -noconfig -lib:$ref"
 refs="-r:mscorlib.dll -r:System.dll -r:System.Core.dll -r:System.Windows.Forms.dll -r:System.Drawing.dll -r:System.Xml.dll -r:System.Management.dll -r:System.Web.Extensions.dll"
-app() { mcs $opts -target:winexe -resource:"$out/modules.txt",modules.txt $refs $EXTRA -out:"$out/BlazeButtons.exe" src/App/*.cs; }
+app() { mcs $opts -target:winexe -resource:src/App/en.txt,en.txt -resource:"$out/modules.txt",modules.txt $refs $EXTRA -out:"$out/BlazeButtons.exe" src/App/*.cs; }
 if [ -n "$MODULES" ]; then
     python3 modules.py bundle "$MODULES" "$out/modules" > "$out/modules.txt"
     app
@@ -26,6 +26,7 @@ app
 for dir in src/Modules/*/; do
     name=$(basename "$dir")
     res=""
+    [ -f "$dir"en.txt ] && res="-resource:${dir}en.txt,en.txt"
     for bin in "$dir"*.bin; do [ -f "$bin" ] && res="$res -resource:$bin,$(basename "$bin")"; done
     mcs $opts -target:library $res $refs $EXTRA -r:"$out/BlazeButtons.exe" -out:"$out/modules/$name.dll" "$dir"*.cs
     text() { sed -n "s/^\[assembly: $1(\"\(.*\)\")\]\r*\$/\1/p" "$dir"*.cs; }

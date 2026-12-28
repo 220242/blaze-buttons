@@ -1,0 +1,22 @@
+Автомощность: держит заданный FPS наименьшими ваттами	Auto power: keeps the chosen FPS with the fewest watts
+Автомощность: вкл или выкл	Auto power: on or off
+выключена: мощность выбрана вручную	off: the power was chosen by hand
+выключена: кадры не считаются	off: frames are not counted
+цель 	target 
+выключена	off
+Автомощности нужен модуль «Мощность».	Auto power needs the Power module.
+Автомощность выключена, действует выбранный пресет.	Auto power is off, the selected preset is in effect.
+На 	At 
+ Вт выходит меньше 	 W the result is below 
+ FPS: снизьте цель или графику в игре.	 FPS: lower the target or the graphics in the game.
+Сейчас 	Now 
+ Вт для 	 W for 
+выключена: процессор держит 	off: the processor holds 
+ Вт	 W
+Автомощность выключена: процессор не принимает ватты	Auto power is off: the processor does not accept the watts
+Автомощность	Auto power
+держать заданный FPS наименьшими ваттами: тише, холоднее, дольше от батареи	keep the chosen FPS with the fewest watts: quieter, cooler, longer on battery
+Ограничение FPS с тем же числом помогает автомощности работать ровнее. Оно и генерация кадров теперь в модуле «AMD».	An FPS limit with the same number helps auto power work more evenly. The limit and frame generation are now in the AMD module.
+Цель	Target
+Английский язык.	English language.
+Модуль «Игра» теперь называется «Автомощность»: после переезда функций AMD осталась только она. Настройки сохраняются.	The Game module is now called Auto power: since the AMD features moved out, that is all it does. Settings are kept.

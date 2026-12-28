@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: AssemblyDescription("Свои действия на дополнительных кнопках: нажатия, удержания, сочетание")]
 [assembly: AssemblyCompany("Blaze Buttons")]
 [assembly: AssemblyTrademark("Acer Nitro Blaze 7")]
-[assembly: AssemblyVersion("5.1.0.0")]
-[assembly: AssemblyFileVersion("5.1.0.0")]
+[assembly: AssemblyVersion("5.1.1.0")]
+[assembly: AssemblyFileVersion("5.1.1.0")]
 
 namespace BlazeButtons.Blaze7
 {

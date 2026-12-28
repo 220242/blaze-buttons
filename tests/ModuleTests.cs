@@ -39,7 +39,7 @@ namespace BlazeButtons
             ModuleLoader l = new ModuleLoader(mods, choices);
             Check(l.Files.Count == 11 && l.Files.FindAll(delegate(ModuleFile f) { return f.Own && f.Want; }).Count == 9, "свои модули включены: " + l.Files.Count);
             Check(l.Files[0].File == "Buttons.dll" && l.Files[3].File == "Power.dll" && l.Files[5].File == "Amd.dll" && l.Files[6].File == "Battery.dll" && l.Files[8].File == "Modes.dll", "порядок модулей");
-            Check(Named(l, "Macros.dll").Name == "Макросы" && Named(l, "Macros.dll").Version == "5.2.0" && Named(l, "Macros.dll").Author == "Blaze Buttons", "сведения о модуле: " + Named(l, "Macros.dll").Name);
+            Check(Named(l, "Macros.dll").Name == "Макросы" && new Version(Named(l, "Macros.dll").Version) >= new Version("5.2.0") && Named(l, "Macros.dll").Author == "Blaze Buttons", "сведения о модуле: " + Named(l, "Macros.dll").Name);
             // Предупреждение об античитах видно без запуска модуля.
             Check(AntiCheat.Of(Named(l, "Macros.dll").About).Contains("заблокировать") && AntiCheat.Of(Named(l, "Power.dll").About).Contains("PawnIO") && AntiCheat.Of(Named(l, "Bench.dll").About) == "", "предупреждения об античитах у модулей");
             Check(AntiCheat.Rest("Кликает. Античит: опасно") == "Кликает" && AntiCheat.Of("Кликает. античит: опасно") == "опасно" && AntiCheat.Rest(null) == "" && AntiCheat.Of(null) == "" && AntiCheat.Agree(null, "а", "Без риска"), "разбор предупреждения");
@@ -94,7 +94,7 @@ namespace BlazeButtons
             Application.ThreadException += delegate(object o, System.Threading.ThreadExceptionEventArgs e) { Check(false, "ошибка в окне: " + e.Exception); };
             MainForm form = new MainForm(home, false, false, false);
             form.Show(); Application.DoEvents();
-            Check(form.Titles == "Оверлей|Устройство|Настройки|Модули|Кнопки|Макросы|Замеры|Мощность|Игра|AMD|Батарея|Меню|Режимы", "страницы: " + form.Titles);
+            Check(form.Titles == "Оверлей|Устройство|Настройки|Модули|Кнопки|Макросы|Замеры|Мощность|Автомощность|AMD|Батарея|Меню|Режимы", "страницы: " + form.Titles);
             Check(form.Failed.IndexOf("Junk.dll") >= 0 && form.Failed.IndexOf("Broken") < 0 && form.Failed.IndexOf("Macros") < 0 && form.Failed.Split('|').Length == 1, "сбоит только испорченный файл: " + form.Failed);
             foreach (string type in new string[] { "monitor", "bench", "preset", "auto", "menu", "broken" }) Check(ActionBook.Program().Exists(delegate(ActionItem i) { return i.Type == type; }), "действие " + type);
             Check(ActionBook.Name("preset", "") == "Следующий пресет мощности" && ActionBook.Name("macro", js.Serialize(0)) == "Уже удалено" && ActionBook.Name("нет", "") == "Нужен выключенный модуль", "названия действий");
@@ -118,6 +118,8 @@ namespace BlazeButtons
             }
             AmdTests(form, home);
             BatteryTests(form, home);
+            LangTests(form);
+            PadTests(form, home);
             int seen = 0; form.ButtonsChanged += delegate { seen++; };
             form.Assign(form.Buttons[0], "osk", "");
             Check(seen == 1 && Config.Load(config, out problem).Buttons[0].Action.Type == "osk" && Config.Load(config, out problem).Known == null, "назначение сохраняется");

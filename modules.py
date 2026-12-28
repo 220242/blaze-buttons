@@ -6,6 +6,8 @@ bundle  <ветка modules> <папка>            взять готовые �
 """
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile
 
+import lang
+
 REPO = "220242/blaze-buttons"
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOURCES = os.path.join(HERE, "src", "Modules")
@@ -55,7 +57,17 @@ def describe(name):
     history = re.search(r"^## (\S+)\n(.*?)(?=^## |\Z)", read(os.path.join(folder, "CHANGELOG.md")), re.M | re.S)
     if not history or history.group(1) != version:
         sys.exit("%s: в CHANGELOG.md первой должна быть запись %s" % (name, version))
-    return {"file": name + ".dll", "name": attribute("Title"), "about": attribute("Description"), "author": attribute("Company"),
+    # Перевод того, что таблица модулей показывает ещё до загрузки файла.
+    pairs, english = lang.table(folder), {}
+    for text in [attribute("Title"), attribute("Description")] + [l[2:] if l.startswith("- ") else l for l in history.group(2).strip().split("\n")]:
+        if lang.RUSSIAN.search(text):
+            if text not in pairs:
+                sys.exit("%s/en.txt: нет перевода «%s»" % (name, text))
+            english[text] = pairs[text]
+            if "Античит:" in text:   # описание и предупреждение показываются отдельно
+                (a, b), (c, d) = text.split("Античит:"), pairs[text].split("Anti-cheat:")
+                english[a.strip().rstrip(".")], english[b.strip()] = c.strip().rstrip("."), d.strip()
+    return {"en": english, "file": name + ".dll", "name": attribute("Title"), "about": attribute("Description"), "author": attribute("Company"),
             "device": attribute("Trademark"), "version": version, "source": mark.hexdigest(), "changes": history.group(2).strip()}
 
 

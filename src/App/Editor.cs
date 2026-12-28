@@ -385,7 +385,7 @@ namespace BlazeButtons
                 chips.Add(c);
             }
             b.Add("Шрифт", 44, 5, chips.ToArray());
-            b.Add("Подписи", 44, 0, Set("Русские", delegate { s.English = false; }, delegate { return !s.English; }), Set("Английские", delegate { s.English = true; }, delegate { return s.English; }),
+            b.Add("Подписи", 44, 0, Set("Русские", delegate { s.English = false; }, delegate { return !s.English && !Lang.English; }), Set("Английские", delegate { s.English = true; }, delegate { return s.English || Lang.English; }),
                 Set("Мелкие", delegate { s.BigLabels = false; }, delegate { return !s.BigLabels; }), Set("Как числа", delegate { s.BigLabels = true; }, delegate { return s.BigLabels; }));
             b.Add("FPS и память", 44, 0, Set("60 FPS", delegate { s.FpsLabel = false; }, delegate { return !s.FpsLabel; }), Set("DX12 60", delegate { s.FpsLabel = true; }, delegate { return s.FpsLabel; }),
                 Set("Занято", delegate { s.Totals = false; }, delegate { return !s.Totals; }), Set("Занято/всего", delegate { s.Totals = true; }, delegate { return s.Totals; }));

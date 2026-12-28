@@ -60,9 +60,12 @@ namespace BlazeButtons
         public const TextFormatFlags Left = Base | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine,
             Center = Left | TextFormatFlags.HorizontalCenter, Right = Left | TextFormatFlags.Right, Wrap = Base | TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl;
 
-        public static void Draw(Graphics g, string s, Font f, Rectangle r, Color c, TextFormatFlags flags) { TextRenderer.DrawText(g, s, f, r, c, flags); }
-        public static int Width(string s, Font f) { return TextRenderer.MeasureText(s, f, new Size(100000, 1000), Base | TextFormatFlags.SingleLine).Width; }
-        public static int Height(string s, Font f, int width) { return TextRenderer.MeasureText(s, f, new Size(width, 100000), Wrap).Height; }
+        public static void Draw(Graphics g, string s, Font f, Rectangle r, Color c, TextFormatFlags flags) { TextRenderer.DrawText(g, T(s), f, r, c, flags); }
+        public static int Width(string s, Font f) { return TextRenderer.MeasureText(T(s), f, new Size(100000, 1000), Base | TextFormatFlags.SingleLine).Width; }
+        public static int Height(string s, Font f, int width) { return TextRenderer.MeasureText(T(s), f, new Size(width, 100000), Wrap).Height; }
+
+        // Текст на языке интерфейса. Draw, Width и Height переводят сами: метод нужен для полей ввода и окон Windows.
+        public static string T(string s) { return Lang.T(s); }
 
         public static Color Watts(int w) { return w <= 14 ? Cool : w <= 24 ? Good : Hot; }
 
@@ -545,7 +548,7 @@ namespace BlazeButtons
                 Card field = new Card();
                 field.BackColor = Ui.Back; field.SetBounds(m, Ui.Px(66), w - 2 * m, Ui.Px(54));
                 TextBox t = new TextBox();
-                t.BorderStyle = BorderStyle.None; t.BackColor = Ui.Back; t.ForeColor = Ui.Text; t.Font = Ui.Font(22, false); t.Text = value; t.MaxLength = limit;
+                t.BorderStyle = BorderStyle.None; t.BackColor = Ui.Back; t.ForeColor = Ui.Text; t.Font = Ui.Font(22, false); t.Text = Ui.T(value); t.MaxLength = limit;
                 t.SetBounds(Ui.Px(16), (Ui.Px(54) - t.PreferredHeight) / 2, w - 2 * m - Ui.Px(32), t.PreferredHeight);
                 field.Controls.Add(t); f.Body.Controls.Add(field);
                 Btn ok = new Btn("Готово", Look.Primary, delegate { f.DialogResult = DialogResult.OK; }), no = new Btn("Отмена", Look.Quiet, delegate { f.DialogResult = DialogResult.Cancel; });

@@ -10,8 +10,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Замеры FPS")]
 [assembly: AssemblyDescription("Замер на минуту одной кнопкой и таблица прогонов: FPS, худшие 1%, ватты")]
 [assembly: AssemblyCompany("Blaze Buttons")]
-[assembly: AssemblyVersion("5.1.0.0")]
-[assembly: AssemblyFileVersion("5.1.0.0")]
+[assembly: AssemblyVersion("5.1.1.0")]
+[assembly: AssemblyFileVersion("5.1.1.0")]
 
 namespace BlazeButtons.Benchmark
 {

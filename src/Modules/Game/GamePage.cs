@@ -4,11 +4,11 @@ using System.Drawing;
 using System.Reflection;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Игра")]
+[assembly: AssemblyTitle("Автомощность")]
 [assembly: AssemblyDescription("Автомощность: держит заданный FPS наименьшими ваттами")]
 [assembly: AssemblyCompany("Blaze Buttons")]
-[assembly: AssemblyVersion("5.2.0.0")]
-[assembly: AssemblyFileVersion("5.2.0.0")]
+[assembly: AssemblyVersion("5.3.0.0")]
+[assembly: AssemblyFileVersion("5.3.0.0")]
 
 namespace BlazeButtons.Play
 {
@@ -146,7 +146,7 @@ namespace BlazeButtons.Play
         readonly Caption hint = new Caption("Ограничение FPS с тем же числом помогает автомощности работать ровнее. Оно и генерация кадров теперь в модуле «AMD».", 15, false, Ui.Dim, true);
         bool filling;
 
-        public GamePage(AutoPilot m) : base("Игра")
+        public GamePage(AutoPilot m) : base("Автомощность")
         {
             monitor = m;
             target = new Slider("Цель", AutoPower.MinTarget, AutoPower.MaxTarget, m.Target, "FPS");

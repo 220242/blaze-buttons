@@ -113,7 +113,7 @@ namespace BlazeButtons
         public DevicePage(Action reload, Action open, Action admin) : base("Устройство")
         {
             box = new ScrollBox(info);
-            refresh = new Btn("Обновить", Look.Normal, reload);
+            refresh = new Btn("Прочитать заново", Look.Normal, reload);
             file = new Btn("Подробный файл", Look.Quiet, open);
             ssd = new Btn("Показать износ SSD", Look.Quiet, admin);
             ssd.Visible = admin != null;
@@ -155,25 +155,28 @@ namespace BlazeButtons
         readonly Caption newTitle = new Caption("Обновления", 17, true, Ui.Text, false);
         public readonly Caption NewHint = new Caption("", 14, false, Ui.Dim, false);
         public readonly Choice Output = new Choice(), Low = new Choice(), News = new Choice();
-        public readonly Btn Check;
+        public readonly Btn Check, Language;
 
         public SettingsPage(Action openLogs, Action close, Action check) : base("Настройки")
         {
             folder = new Btn("Открыть папку", Look.Quiet, openLogs);
             exit = new Btn("Закрыть программу", Look.Quiet, close);
             Check = new Btn("Проверить обновления", Look.Normal, check);
+            Language = new Btn("", Look.Normal, delegate { });
             log.Multiline = true; log.ReadOnly = true; log.WordWrap = false; log.ScrollBars = ScrollBars.Vertical; log.BorderStyle = BorderStyle.None;
             log.BackColor = Ui.Card; log.ForeColor = Ui.Dim; log.Font = new Font("Consolas", 13 * Ui.K, FontStyle.Regular, GraphicsUnit.Pixel);
             Ui.DarkScroll(log);
             main.Controls.AddRange(new Control[] { Auto, Admin, Debug, outTitle, outHint, Output, lowTitle, lowHint, Low, newTitle, NewHint, News });
             logCard.Controls.AddRange(new Control[] { logTitle, folder, log });
-            Controls.AddRange(new Control[] { main, logCard, exit, Check });
+            Controls.AddRange(new Control[] { main, logCard, exit, Check, Language });
         }
 
         protected override void Arrange(int width, int height)
         {
             int m = Ui.Px(24), y = Ui.Px(Top0), h = Ui.Px(62);
             Put(Check, width - exit.Wide - Ui.Px(10) - Check.Wide, Ui.Px(12), Check.Wide, Ui.Px(46));
+            Language.Text = Lang.Other;
+            Put(Language, Check.Left - Ui.Px(10) - Language.Wide, Ui.Px(12), Language.Wide, Ui.Px(46));
             Put(exit, width - exit.Wide, Ui.Px(12), exit.Wide, Ui.Px(46));
             int w = Ui.Px(260), oy = Ui.Px(10) + 3 * h;
             Row(outTitle, outHint, Output, oy, width, m, w); Row(lowTitle, lowHint, Low, oy + h, width, m, w); Row(newTitle, NewHint, News, oy + 2 * h, width, m, w);

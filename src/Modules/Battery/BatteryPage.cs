@@ -13,8 +13,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Батарея")]
 [assembly: AssemblyDescription("Кривая заряда с историей, износ, расход по играм и во сне, время до нужного процента, предупреждение о слабой зарядке")]
 [assembly: AssemblyCompany("Blaze Buttons")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
 
 namespace BlazeButtons.Battery
 {

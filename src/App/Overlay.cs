@@ -119,7 +119,7 @@ namespace BlazeButtons
 
         void Place()
         {
-            Size t = TextRenderer.MeasureText(text, Font);
+            Size t = TextRenderer.MeasureText(Ui.T(text), Font);
             int taken;
             Place(settings.Corner, new Size(t.Width + t.Height * 2, t.Height * 3 / 2), Taken.TryGetValue(settings.Corner, out taken) ? taken + Ui.Px(8) : 0, t.Height);
         }
@@ -147,7 +147,7 @@ namespace BlazeButtons
             g.TextRenderingHint = TextRenderingHint.AntiAlias;
             int dot = Height / 3;
             using (SolidBrush b = new SolidBrush(color)) g.FillEllipse(b, Height / 3, (Height - dot) / 2, dot, dot);
-            TextRenderer.DrawText(g, text, Font, new Rectangle(Height * 4 / 5, 0, Width - Height * 4 / 5, Height), Color.White, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
+            TextRenderer.DrawText(g, Ui.T(text), Font, new Rectangle(Height * 4 / 5, 0, Width - Height * 4 / 5, Height), Color.White, TextFormatFlags.VerticalCenter | TextFormatFlags.Left);
         }
 
         protected override void Dispose(bool disposing)

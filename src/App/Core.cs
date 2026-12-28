@@ -108,6 +108,7 @@ namespace BlazeButtons
         public List<string> Skipped { get; set; }   // версии модулей, от которых человек отказался: «файл версия»
         public OverlaySettings Overlay { get; set; }
         public MonitorSettings Monitor { get; set; }
+        public string Language { get; set; }   // "ru" или "en"
         public int Updates { get; set; }       // номер из Updates.Modes
         public int? LowBattery { get; set; }   // процент для предупреждения, 0: не предупреждать
         public bool AdminStart { get; set; }   // автозапуск через планировщик, с правами администратора

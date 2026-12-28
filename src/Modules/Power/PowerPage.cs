@@ -10,8 +10,8 @@ using System.Windows.Forms;
 [assembly: AssemblyDescription("Пресеты ватт, предел температуры и андервольт для Ryzen через драйвер PawnIO. Античит: некоторые, например FACEIT, не запускали игру, пока в системе есть драйвер PawnIO")]
 [assembly: AssemblyCompany("Blaze Buttons")]
 [assembly: AssemblyTrademark("Acer Nitro Blaze 7")]
-[assembly: AssemblyVersion("5.2.0.0")]
-[assembly: AssemblyFileVersion("5.2.0.0")]
+[assembly: AssemblyVersion("5.2.1.0")]
+[assembly: AssemblyFileVersion("5.2.1.0")]
 
 namespace BlazeButtons.Tuning
 {

@@ -1,0 +1,91 @@
+Мощность	Power
+Пресеты ватт, предел температуры и андервольт для Ryzen через драйвер PawnIO. Античит: некоторые, например FACEIT, не запускали игру, пока в системе есть драйвер PawnIO	Watt presets, temperature limit and undervolt for Ryzen through the PawnIO driver. Anti-cheat: some, for example FACEIT, did not start the game while the PawnIO driver was in the system
+Следующий пресет мощности	Next power preset
+Античит: некоторые, например FACEIT, не запускали игру, пока в системе есть драйвер PawnIO	Anti-cheat: some, for example FACEIT, did not start the game while the PawnIO driver was in the system
+Удерживать	Hold
+если консоль вернёт свои ватты, поставить мои снова	if the console puts its own watts back, set mine again
+Постоянная мощность	Sustained power
+Вт	W
+Пиковая мощность	Peak power
+Предел температуры	Temperature limit
+Андервольт ядер	Core undervolt
+Андервольт графики	Graphics undervolt
+опыт, начинайте с 5	experimental, start with 5
+Применить	Apply
+Сохранить	Save
+Название	Name
+Удалить	Delete
+Вернуть заводские	Restore factory values
+Перезапустить от администратора	Restart as administrator
+Драйвер PawnIO работает постоянно, даже когда программа закрыта. Некоторые античиты, например FACEIT, не запускали с ним игру. Поможет удаление драйвера.	The PawnIO driver runs all the time, even when the app is closed. Some anti-cheats, for example FACEIT, did not start the game with it. Removing the driver helps.
+Понимаю, открыть сайт	I understand, open the site
+Отмена	Cancel
+Подключаюсь к процессору…	Connecting to the processor…
+Пресеты и ползунки заработают после запуска от администратора.	Presets and sliders will work after starting as administrator.
+Пресет «	Preset “
+» сохранён.	” saved.
+Название нового пресета	Name of the new preset
+Пресет 	Preset 
+» добавлен. Настройте ползунки и нажмите «Сохранить».	” added. Set the sliders and tap “Save”.
+Название пресета	Preset name
+Название изменено.	Name changed.
+» удалён.	” deleted.
+Мощность: нужны права администратора	Power: administrator rights are needed
+Мощность: нужен драйвер PawnIO	Power: the PawnIO driver is needed
+Автомощность: 	Auto power: 
+Скачать драйвер PawnIO	Download the PawnIO driver
+Нужен драйвер PawnIO. Установите его и откройте этот экран снова.	The PawnIO driver is needed. Install it and open this screen again.
+Применено с ограничением 30/35 Вт: консоль работает от батареи.	Applied with a 30/35 W cap: the console is on battery.
+Применено: 	Applied: 
+ Вт постоянно, 	 W sustained, 
+ Вт в пике.	 W peak.
+Возвращены значения, которые были до изменений.	The values from before the changes are back.
+Пресет не включился: 	The preset did not turn on: 
+: принято 	: accepted 
+ Вт	 W
+ Вт сейчас	 W now
+действует 	in effect 
+включён −	on −
+Процессор ограничил: 	Limited by the processor: 
+Коснитесь пресета, чтобы включить его.	Tap a preset to turn it on.
+Экономный	Eco
+Средний	Medium
+Максимум	Maximum
+, постоянная 	, sustained 
+ Вт вместо 	 W instead of 
+, пиковая 	, peak 
+, температура 	, temperature 
+ °C вместо 	 °C instead of 
+сейчас 	now 
+ Вт, 	 W, 
+постоянная 	sustained 
+ Вт, пиковая 	 W, peak 
+ Вт, температура 	 W, temperature 
+Процессор не Phoenix и не Hawk Point (код 	The processor is neither Phoenix nor Hawk Point (code 
+), настройка отключена.	), tuning is disabled.
+Незнакомая версия таблицы питания 	Unknown power table version 
+, настройка отключена.	, tuning is disabled.
+проверка связи	connection test
+Таблица питания читается неверно (	The power table reads incorrectly (
+таблица питания получена с попытки 	power table received on attempt 
+постоянная мощность	sustained power
+пиковая мощность	peak power
+средняя мощность	average power
+предел температуры	temperature limit
+андервольт	undervolt
+андервольт графики	graphics undervolt
+Процессор не принял команду «	The processor did not accept the command “
+нет ответа	no answer
+команда неизвестна	unknown command
+запрещено прошивкой	forbidden by the firmware
+занят	busy
+код 	code 
+Процессор занят другой программой мониторинга.	The processor is busy with another monitoring app.
+Драйвер PawnIO доступен только администратору.	The PawnIO driver is available only to an administrator.
+Драйвер PawnIO не запущен.	The PawnIO driver is not running.
+Драйвер PawnIO не открылся: 	The PawnIO driver did not open: 
+PawnIO не загрузил модуль RyzenSMU: 	PawnIO did not load the RyzenSMU module: 
+: неполный ответ, 	: incomplete answer, 
+ из 	 of 
+ байт	 bytes
+Английский язык.	English language.

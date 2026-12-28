@@ -74,10 +74,10 @@ namespace BlazeButtons
         static string Name(string group, MonitorPreset s) 
         {
             int g = Array.IndexOf(Groups, group);
-            return g < 0 ? group : (s.English ? DeckGroups : s.Compact ? ShortGroups : Groups)[g];   // группу модуля пишем как есть
+            return g < 0 ? group : (s.English || Lang.English ? DeckGroups : s.Compact ? ShortGroups : Groups)[g];   // группу модуля пишем как есть
         }
-        static string Unit(MetricText p, MonitorPreset s) { return s.English ? Swap(p.Unit, DeckUnits) : s.Compact ? Swap(p.Unit, ShortUnits) : p.Unit; }
-        static string Value(MetricText p, MonitorPreset s) { return Part(s.English ? p.Latin : p.Value, s); }
+        static string Unit(MetricText p, MonitorPreset s) { return s.English || Lang.English ? Swap(p.Unit, DeckUnits) : s.Compact ? Swap(p.Unit, ShortUnits) : p.Unit; }
+        static string Value(MetricText p, MonitorPreset s) { return Part(s.English || Lang.English ? p.Latin : p.Value, s); }
         static string Part(string v, MonitorPreset s) { return s.Totals ? v : v.Split('/')[0]; }
 
         class Cell { public MonitorItem Item, Api; public MetricText T; public string Label, Value, Unit; }
@@ -302,7 +302,7 @@ namespace BlazeButtons
         static void One(Graphics g, Piece p, Rectangle r, Color c, StringFormat f)
         {
             if (p.Solid) { using (SolidBrush b = new SolidBrush(c)) g.FillRectangle(b, r); return; }
-            if (p.Graph == null) { using (SolidBrush b = new SolidBrush(c)) g.DrawString(p.Text, p.Font, b, r, f); return; }
+            if (p.Graph == null) { using (SolidBrush b = new SolidBrush(c)) g.DrawString(Ui.T(p.Text), p.Font, b, r, f); return; }
             int n = p.Graph.Length;
             if (p.Bars)
             {

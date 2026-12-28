@@ -1,0 +1,228 @@
+Левая кнопка	Left button
+Правая кнопка	Right button
+Средняя кнопка	Middle button
+Двойной щелчок	Double click
+Колесо вверх	Wheel up
+Колесо вниз	Wheel down
+Зажать левую	Hold left
+Отпустить левую	Release left
+Зажать правую	Hold right
+Отпустить правую	Release right
+Нажать	Press
+Зажать	Hold down
+Отпустить	Release
+Набрать	Type
+Пауза	Pause
+Мышь	Mouse
+Открыть	Open
+Действие	Action
+, держать 	, hold 
+ мс	 ms
+ с	 s
+Макрос	Macro
+до второго нажатия	until the second press
+один раз	once
+раз	times
+раза	times
+скрипт, пока пустой	script, empty so far
+скрипт, 	script, 
+строка	line
+строки	lines
+строк	lines
+по кругу до второго нажатия	in a loop until the second press
+пока пустой	empty so far
+шаг	step
+шага	steps
+шагов	steps
+Шагов пока нет. Добавьте их кнопками справа или запишите с подключённой клавиатуры.	No steps yet. Add them with the buttons on the right or record them from a connected keyboard.
+Добавить шаг	Add a step
+Выбранный шаг	Selected step
+Сколько раз выполнить	How many times to run
+Кнопка консоли	Console button
+Название	Name
+Название макроса	Macro name
+Удалить макрос	Delete macro
+Удалить макрос «	Delete macro “
+Удалить	Delete
+Оставить	Keep
+Отменить	Undo
+Проверить	Test
+Готово	Done
+Записать с клавиатуры	Record from keyboard
+Текст	Text
+Изменить	Edit
+Держать	Hold
+Копия	Copy
+Выше	Up
+Ниже	Down
+Все паузы…	All pauses…
+Другое…	Other…
+Сколько раз, от 1 до 	How many times, from 1 to 
+Нужно число от 1 до 	Enter a number from 1 to 
+До второго нажатия	Until the second press
+Назначить…	Assign…
+Запись: нажатий 	Recording, presses: 
+. Печатайте на клавиатуре, затем коснитесь «Остановить запись».	. Type on the keyboard, then tap “Stop recording”.
+За полоски слева шаги можно перетаскивать. Паузы и время нажатия записываются как были. В сетевых играх защита от читов может считать макросы нарушением.	Drag steps by the bars on the left. Pauses and hold times are recorded as they were. In online games an anti-cheat may consider macros a violation.
+Остановить запись	Stop recording
+пока не назначен	not assigned yet
+Миллисекунды (1000 = 1 секунда)	Milliseconds (1000 = 1 second)
+Нужно целое число миллисекунд.	Enter a whole number of milliseconds.
+Мышь, в том месте, где стоит указатель	Mouse, where the pointer is
+Действие программы	App action
+Текст (не пароль: он хранится открыто)	Text (not a password: it is stored openly)
+Что открыть	What to open
+Какие клавиши зажать	Which keys to hold down
+Какие клавиши отпустить	Which keys to release
+Какие клавиши нажать	Which keys to press
+Клавиша останется зажатой до шага «Отпустить» или до конца макроса.	The key stays down until a “Release” step or the end of the macro.
+Сколько держать	How long to hold
+Сделать все паузы одинаковыми	Make all pauses the same
+Нажатий не было. Для записи нужна клавиатура, подключённая по USB или Bluetooth.	There were no presses. Recording needs a keyboard connected by USB or Bluetooth.
+Записано шагов: 	Steps recorded: 
+, лишние не поместились	, the extra ones did not fit
+Проверено.	Tested.
+Проверен один круг.	One round tested.
+Макросы	Macros
+Цепочки нажатий на одну кнопку, запись с клавиатуры, скрипты в духе UOPilot. Античит: в сетевых играх макросы и скрипты часто запрещены, за них могут заблокировать аккаунт	Chains of presses on one button, recording from a keyboard, scripts in the spirit of UOPilot. Anti-cheat: in online games macros and scripts are often forbidden and can get the account banned
+Новый макрос…	New macro…
+Макрос нажимает клавиши за вас. В сетевых играх это часто запрещено: античит может принять его за чит, а аккаунт заблокируют.	A macro presses keys for you. In online games this is often forbidden: an anti-cheat may take it for a cheat and the account will be banned.
+Скрипт сам смотрит на экран и нажимает клавиши, как бот. В сетевых играх риск блокировки аккаунта ещё выше, чем у обычных макросов.	A script looks at the screen and presses keys by itself, like a bot. In online games the risk of a ban is even higher than with ordinary macros.
+Понимаю	I understand
+Отмена	Cancel
+макрос удалён	the macro was deleted
+сначала прочитайте предупреждение об античитах: откройте «	read the anti-cheat warning first: open “
+» на странице «Макросы»	” on the Macros page
+Макрос «	Macro “
+» идёт. Та же кнопка остановит	” is running. The same button stops it
+Макрос остановлен	Macro stopped
+Идёт «	Running “
+Коснитесь макроса, чтобы изменить его. Та же кнопка останавливает идущий макрос.	Tap a macro to edit it. The same button stops a running macro.
+Античит: в сетевых играх макросы и скрипты часто запрещены, за них могут заблокировать аккаунт	Anti-cheat: in online games macros and scripts are often forbidden and can get the account banned
+Надпись, пока макрос идёт	Label while a macro is running
+остаётся на экране до его конца, место то же, что у остальных надписей	stays on the screen until it ends, in the same place as the other labels
+Новый макрос	New macro
+Пустой	Empty
+Пример: автокликер	Example: auto-clicker
+Пример: держать W до второго нажатия	Example: hold W until the second press
+Скрипт (для опытных)	Script (advanced)
+Макрос 	Macro 
+Автокликер	Auto-clicker
+Держать W	Hold W
+Скрипт 	Script 
+Назначать пока некуда: нужен модуль кнопок для вашего устройства.	Nothing to assign to yet: a button module for your device is needed.
+ (снять)	 (clear)
+Кнопка для «	Button for “
+: сохранено.	: saved.
+» удалён.	” deleted.
+Назначить	Assign
++ Новый макрос	+ New macro
+Строка 	Line 
+у метки нет имени.	the label has no name.
+метка «	label “
+» уже есть.	” already exists.
+else без if.	else without if.
+ без 	 without 
+: сначала закройте 	: first close 
+ из строки 	 from line 
+после 	after 
+ может стоять только число циклов.	 only a number of rounds is allowed.
+ вне цикла.	 outside a loop.
+процедуру нельзя объявить внутри блока.	a procedure cannot be declared inside a block.
+процедура «	procedure “
+ не закрыт, нужен end_	 is not closed, end_ is needed
+нет метки «	there is no label “
+нет процедуры «	there is no procedure “
+ ничего нет.	 there is nothing.
+нужна одна клавиша, например 	one key is needed, for example 
+не знаю клавишу 	unknown key 
+нужно for #i начало конец [шаг].	the form is for #i start end [step].
+ нужно имя метки.	 needs a label name.
+ нужно имя процедуры.	 needs a procedure name.
+в proc после имени идут переменные.	in proc, variables follow the name.
+умею get mouse_pos и get color.	only get mouse_pos and get color are supported.
+нужно get mouse_pos #x #y.	the form is get mouse_pos #x #y.
+нужно get color #c x y.	the form is get color #c x y.
+команда 	command 
+ пока не поддерживается: окна и картинки искать не умею.	 is not supported yet: searching for windows and pictures is not available.
+не знаю команду «	unknown command “
+нужно set #число значение, set $строка текст или set %массив [номер] значение.	the form is set #number value, set $string text or set %array [index] value.
+у массива нужен номер: set %a [1] значение.	an array needs an index: set %a [1] value.
+номер в скобках бывает только у массива.	only an array has an index in brackets.
+у массива один или два номера.	an array has one or two indexes.
+нет значения для 	no value for 
+чисел 	numbers given: 
+, а нужно 	, needed: 
+ или 	 or 
+нет условия.	there is no condition.
+нет числа.	there is no number.
+не понял «	not understood: “
+у findcolor не закрыта скобка.	findcolor has an unclosed bracket.
+перед abs нужны X, Y и цвет.	abs must be preceded by X, Y and a colour.
+для цвета точки нужно X Y ЦВЕТ или X Y ЦВЕТ1 ЦВЕТ2.	a point colour needs X Y COLOUR or X Y COLOUR1 COLOUR2.
+деление на ноль.	division by zero.
+нужна скобка.	a bracket is needed.
+не закрыта скобка.	unclosed bracket.
+не хватает значения.	a value is missing.
+ нужен номер в скобках [ ].	 needs an index in brackets [ ].
+не закрыта скобка ].	unclosed bracket ].
+нужно size(%массив).	the form is size(%array).
+нужно color(x y).	the form is color(x y).
+у 	the function 
+ одно число в скобках.	 takes one number in brackets.
+корень из отрицательного числа.	square root of a negative number.
+нужно findcolor(x1 y1 x2 y2 1 1 (цвет) %массив).	the form is findcolor(x1 y1 x2 y2 1 1 (colour) %array).
+в findcolor не указан цвет.	findcolor has no colour.
+шаг цикла равен нулю.	the loop step is zero.
+слишком много вложенных вызовов.	too many nested calls.
+процедуре «	procedure “
+» нужно значений: 	” needs this many values: 
+в процедуру «	to procedure “
+» массив передают в массив.	” an array is passed into an array.
+не знаю клавишу после ^, @ или ~.	unknown key after ^, @ or ~.
+нужно число, а здесь «	a number is needed, but here is “
+слишком большое число.	the number is too large.
+ ещё нет значения.	 has no value yet.
+в массиве 	in the array 
+ нет [	 there is no [
+точка 	point 
+ за краем экрана.	 is outside the screen.
+область поиска выходит за край экрана.	the search area goes beyond the screen.
+// Строки с // программа пропускает.\r\nset #n 3\r\nwhile #n > 0\r\n    msg Осталось #n\r\n    wait 1s\r\n    set #n #n - 1\r\nend_while\r\nmsg Готово\r\nwait 1s\r\n	// The app skips lines that start with //.\r\nset #n 3\r\nwhile #n > 0\r\n    msg Left: #n\r\n    wait 1s\r\n    set #n #n - 1\r\nend_while\r\nmsg Done\r\nwait 1s\r\n
+Сочетание	Shortcut
+Клик	Click
+text Привет	text Hello
+Сообщение	Message
+msg Текст на экране	msg Text on the screen
+Повторить	Repeat
+Пока	While
+Если	If
+Число	Number
+Вставить	Insert
+Точка и цвет	Point and colour
+Название скрипта	Script name
+Удалить скрипт «	Delete script “
+Из файла…	From a file…
+Клавиатура	Keyboard
+Справка	Help
+Взять с экрана	Pick from the screen
+Один раз	Once
+Ошибок в записи нет. Список команд есть в «Справке».	No errors in the script. The list of commands is in “Help”.
+Скрипты и тексты|*.txt;*.uop|Все файлы|*.*	Scripts and text files|*.txt;*.uop|All files|*.*
+файл больше 200 КБ	the file is larger than 200 KB
+Открыт 	Opened: 
+. Прочитайте чужой скрипт, прежде чем запускать.	. Read a script from someone else before you run it.
+Файл не открылся: 	The file did not open: 
+Справки нет рядом с программой: файл docs\scripts.md.	There is no help next to the app: the file docs\scripts.md.
+Справка не открылась: 	Help did not open: 
+Точка 	Point 
+, цвет 	, colour 
+Клик в этой точке	Click at this point
+Если здесь этот цвет	If this colour is here
+Ждать, пока здесь появится этот цвет	Wait until this colour appears here
+Только числа	Numbers only
+// точка 	// point 
+Коснитесь нужного места. Точнее можно стрелками на клавиатуре.	Tap the place you need. The arrow keys are more precise.
+Взять	Take
+   цвет 	   colour 
+Английский язык.	English language.

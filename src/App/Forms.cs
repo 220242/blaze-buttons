@@ -201,7 +201,7 @@ namespace BlazeButtons
         {
             using (OpenFileDialog d = new OpenFileDialog())
             {
-                d.Filter = "Программы и ярлыки|*.exe;*.lnk;*.url|Все файлы|*.*";
+                d.Filter = Ui.T("Программы и ярлыки|*.exe;*.lnk;*.url|Все файлы|*.*");
                 return d.ShowDialog(this) == DialogResult.OK ? d.FileName : null;
             }
         }

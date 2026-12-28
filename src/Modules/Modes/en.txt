@@ -1,0 +1,16 @@
+Режимы	Modes
+Надпись при смене режима производительности, если его сообщает модуль кнопок	A label when the performance mode changes, if the button module reports it
+Стики: мышь	Sticks: mouse
+Стики: геймпад	Sticks: gamepad
+Когда показывать	When to show
+Место на экране	Place on the screen
+Названия режимов кнопки «Режим»	Names of the modes of the Mode button
+Знак «?» рядом с режимом означает, что программа запустилась недавно и режим мог измениться без неё. После первого нажатия кнопки он известен точно.	A “?” next to the mode means that the app started recently and the mode could have changed without it. After the first press of the button it is known exactly.
+Переключение стиков	Stick switching
+сообщать «мышь» и «геймпад»	show “mouse” and “gamepad”
+Всегда	Always
+Только при переключении	Only when switching
+Никогда	Never
+Надпись режима	Mode label
+Название режима 	Mode name 
+Английский язык.	English language.

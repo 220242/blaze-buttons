@@ -1,0 +1,17 @@
+Game Space (удержание)	Game Space (hold)
+Три точки	Three dots
+Три точки (удержание)	Three dots (hold)
+Режим	Mode
+Клавиатура	Keyboard
+Три точки + Клавиатура	Three dots + Keyboard
+Кнопки	Buttons
+Свои действия на дополнительных кнопках: нажатия, удержания, сочетание	Your own actions on the extra buttons: presses, holds, a combination
+: сигнал не записан	: signal not recorded
+Нажмите кнопку на консоли, и её строка подсветится. Коснитесь строки, чтобы сменить действие.	Press a button on the console and its row will light up. Tap a row to change the action.
+Нажатие	Press
+Удержание	Hold
+Вместе с «Клавиатурой»	Together with “Keyboard”
+Нажатие, вместе со сменой режима	Press, together with the mode change
+Режим консоли кнопка переключит в любом случае.	The button changes the console mode in any case.
+Windows тоже откроет Game Bar, это отключается в Параметры → Игры.	Windows will open Game Bar too; you can turn that off in Settings → Gaming.
+Английский язык.	English language.

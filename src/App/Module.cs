@@ -196,7 +196,7 @@ namespace BlazeButtons
         bool AutoWrite(int watts);                        // false: процессор ещё занят прошлой командой
     }
 
-    // Автомощность из модуля «Игра».
+    // Автомощность из модуля «Автомощность» (Game.dll).
     public interface IAutoPower
     {
         bool On { get; set; }

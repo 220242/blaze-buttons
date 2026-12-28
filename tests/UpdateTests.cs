@@ -140,7 +140,7 @@ namespace BlazeButtons
             Check(later.Count == 1 && later[0].Official && later[0].changes == "- новое", "список своих модулей: только из репозитория программы");
             string sep = Path.Combine(home, "sep"); Directory.CreateDirectory(sep); File.Copy(Path.Combine(here, "modules/Bench.dll"), Path.Combine(sep, "Bench.dll")); File.Copy(Path.Combine(here, "modules/Modes.dll"), Path.Combine(sep, "Modes.dll"));
             choices = new List<ModuleChoice>(); l = new ModuleLoader(sep, choices); l.Choose(Named(l, "Modes.dll"), false);
-            Check(choices.Count == 2 && l.Can(later[0]) == "Обновить" && l.Can(own[2]) == "Установлен" && l.Have(own[2]) == "5.1.0", "новая версия только у одного модуля");
+            Check(choices.Count == 2 && l.Can(later[0]) == "Обновить" && l.Can(own[2]) == "Установлен" && new Version(l.Have(own[2])) >= new Version("5.1.0"), "новая версия только у одного модуля");
             // Программа обновилась и знает уже другие суммы, модули прежние.
             l = new ModuleLoader(sep, choices, new Dictionary<string, string>());
             Check(Named(l, "Bench.dll").Own && Named(l, "Bench.dll").Want && Named(l, "Modes.dll").Own && !Named(l, "Modes.dll").Want, "после обновления программы прежние модули остаются своими");

@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Макросы")]
 [assembly: AssemblyDescription("Цепочки нажатий на одну кнопку, запись с клавиатуры, скрипты в духе UOPilot. Античит: в сетевых играх макросы и скрипты часто запрещены, за них могут заблокировать аккаунт")]
 [assembly: AssemblyCompany("Blaze Buttons")]
-[assembly: AssemblyVersion("5.2.0.0")]
-[assembly: AssemblyFileVersion("5.2.0.0")]
+[assembly: AssemblyVersion("5.2.1.0")]
+[assembly: AssemblyFileVersion("5.2.1.0")]
 
 namespace BlazeButtons.Macros
 {
@@ -263,10 +263,10 @@ namespace BlazeButtons.Macros
             if (Macros.Count >= Macro.Most) return;
             int i = Sheet.Pick(module.Host.Window, "Новый макрос", new string[] { "Пустой", "Записать с клавиатуры", "Пример: автокликер", "Пример: держать W до второго нажатия", "Скрипт (для опытных)" }, -1);
             if (i < 0) return;
-            string name = "Макрос " + (Macros.Count + 1);
-            Macro m = i == 2 ? Macro.New("Автокликер", 0, new MacroStep("mouse", "left", 0), new MacroStep("wait", "", 100)) :
-                i == 3 ? Macro.New("Держать W", 0, new MacroStep("down", "W", 0), new MacroStep("wait", "", 1000)) : Macro.New(name, 1);
-            if (i == 4) { m.Name = "Скрипт " + (Macros.Count + 1); m.Script = ScriptEditor.Example; }
+            string name = Ui.T("Макрос ") + (Macros.Count + 1);
+            Macro m = i == 2 ? Macro.New(Ui.T("Автокликер"), 0, new MacroStep("mouse", "left", 0), new MacroStep("wait", "", 100)) :
+                i == 3 ? Macro.New(Ui.T("Держать W"), 0, new MacroStep("down", "W", 0), new MacroStep("wait", "", 1000)) : Macro.New(name, 1);
+            if (i == 4) { m.Name = Ui.T("Скрипт ") + (Macros.Count + 1); m.Script = Ui.T(ScriptEditor.Example); }
             if (!module.Agree(module.Host.Window, m)) return;
             Macros.Add(m);
             module.Save();
