@@ -10,6 +10,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: modules
+          path: published
       - name: Version
         run: grep -q "AssemblyVersion(\"${GITHUB_REF_NAME#v}\.0\")" src/App/App.cs
       - run: sudo apt-get update && sudo apt-get install -y mono-complete xvfb unzip zip fonts-dejavu
@@ -19,7 +23,7 @@ jobs:
           unzip -q ref.zip -d "$RUNNER_TEMP/ref"
       - name: Build
         run: |
-          sh build.sh "$RUNNER_TEMP/out/BlazeButtons" "$RUNNER_TEMP/ref/build/.NETFramework/v4.8"
+          MODULES="$PWD/published" sh build.sh "$RUNNER_TEMP/out/BlazeButtons" "$RUNNER_TEMP/ref/build/.NETFramework/v4.8"
           cp -r docs README.md CHANGELOG.md THIRD-PARTY.md "$RUNNER_TEMP/out/BlazeButtons/"
           cp LICENSE "$RUNNER_TEMP/out/BlazeButtons/LICENSE.txt"
           cd "$RUNNER_TEMP/out" && zip -qr BlazeButtons.zip BlazeButtons
@@ -30,7 +34,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # Выпуск мог быть уже создан на сайте вместе с тегом: тогда только добавляем файлы.
-          # Модули лежат и в архиве, и отдельно: программа скачивает их по одному и сверяет с суммами, вшитыми в эту же сборку.
+          # Модули лежат и в архиве, и отдельно: это готовые файлы из ветки modules, заново они не собираются.
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
             gh release create "$GITHUB_REF_NAME" --title "Blaze Buttons ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag
           gh release upload "$GITHUB_REF_NAME" "$RUNNER_TEMP/out/BlazeButtons.zip" "$RUNNER_TEMP"/out/BlazeButtons/modules/*.dll --clobber

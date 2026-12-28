@@ -62,8 +62,8 @@ namespace BlazeButtons
             web[r.Url] = zip; Updates.Fetch(r, home); Updates.Fetch(r, home);
             Check(File.Exists(Updates.Ready(home)) && File.ReadAllText(exe) == "старая", "до установки файлы не тронуты");
             Check(Updates.Install(home, exe, new Version(4, 9, 0)) == Updates.Current, "установка");
-            Check(File.ReadAllBytes(exe).Length == app.Length && File.ReadAllBytes(Path.Combine(home, "modules/Macros.dll")).Length == mod.Length && File.ReadAllText(Path.Combine(home, "modules/Other.dll")) == "чужой" && File.ReadAllText(Path.Combine(home, "config.json")) == "мои настройки"
-                && File.ReadAllText(Path.Combine(home, "data/previous/BlazeButtons.exe")) == "старая" && File.ReadAllText(Path.Combine(home, "data/previous/modules/Macros.dll")) == "старый модуль" && !File.Exists(Updates.Ready(home)), "новые файлы на месте, прежние сохранены, чужое не тронуто");
+            Check(File.ReadAllBytes(exe).Length == app.Length && File.ReadAllText(Path.Combine(home, "modules/Macros.dll")) == "старый модуль" && File.ReadAllText(Path.Combine(home, "modules/Other.dll")) == "чужой" && File.ReadAllText(Path.Combine(home, "config.json")) == "мои настройки"
+                && File.ReadAllText(Path.Combine(home, "data/previous/BlazeButtons.exe")) == "старая" && !File.Exists(Path.Combine(home, "data/previous/modules/Macros.dll")) && !File.Exists(Updates.Ready(home)), "новая программа на месте, прежняя сохранена, модули не тронуты");
             Check(!File.Exists(Path.Combine(home, "modules/Power.dll")) && File.Exists(Path.Combine(home, "modules/Newest.dll")), "обновление не возвращает удалённый модуль, но ставит новый");
             Updates.Fetch(r, home); Check(Why(delegate { Updates.Install(home, exe, Updates.Current); }).Contains("уже стоит") && !File.Exists(Updates.Ready(home)), "ту же версию не ставим");
             Updates.Fetch(r, home); File.WriteAllBytes(Updates.Ready(home), mod); Check(Why(delegate { Updates.Install(home, exe, new Version(1, 0, 0)); }).Contains("изменился"), "архив подменили на диске");
@@ -96,8 +96,8 @@ namespace BlazeButtons
             Check(l.Can(c[0]) == "Установить" && l.Can(c[1]) == "Встроен" && l.Can(c[2]) == "Не подходит", "что можно сделать с модулем");
             web["https://github.com/m.dll"] = app; Check(Why(delegate { Updates.Module(c[0]); }).Contains("каталогом"), "подменённый модуль не ставится");
             web["https://github.com/m.dll"] = mod;
-            l.Install(c[0].file, Updates.Module(c[0]));
-            Check(l.Can(c[0]) == "Установлен" && Why(delegate { l.Install("Power.dll", mod); }) != "" && Why(delegate { l.Install("power.dll", mod); }) != "", "установлен, имя встроенного занять нельзя");
+            l.Install(c[0], Updates.Module(c[0]));
+            Check(l.Can(c[0]) == "Установлен" && Why(delegate { l.Install(new CatalogItem { file = "Power.dll" }, mod); }) != "" && Why(delegate { l.Install(new CatalogItem { file = "power.dll" }, mod); }) != "", "установлен, имя встроенного занять нельзя");
             l = new ModuleLoader(Path.Combine(home, "modules"), choices);
             Check(Named(l, "New.dll").Want && !Named(l, "New.dll").Own, "после перезапуска модуль включён");
             c[0].sha256 = ModuleLoader.HashOf(app); Check(l.Can(c[0]) == "Обновить", "вышла новая версия модуля");
@@ -105,33 +105,64 @@ namespace BlazeButtons
 
             // Свои модули по одному
             List<CatalogItem> own = ModuleLoader.OwnItems();
-            Check(own.Count == 7 && own[0].file == "Buttons.dll" && own[6].file == "Modes.dll" && own[0].device == "Acer Nitro Blaze 7" && own[1].device == "" && own.TrueForAll(delegate(CatalogItem i) { return i.name != "" && i.about != "" && Updates.Trusted(i.url) && i.url.EndsWith("/v" + Updates.Current + "/" + i.file); }), "список своих модулей");
+            Check(own.Count == 7 && own[0].file == "Buttons.dll" && own[6].file == "Modes.dll" && own[0].device == "Acer Nitro Blaze 7" && own[1].device == "" && own.TrueForAll(delegate(CatalogItem i) { return i.name != "" && i.about != "" && Updates.Trusted(i.url) && i.url.EndsWith("/modules/" + i.file.Replace(".dll", "") + "/" + i.version + "/" + i.file); }), "список своих модулей");
             string bare = Path.Combine(home, "bare");
             choices = new List<ModuleChoice>();
             l = new ModuleLoader(bare, choices);
             Check(l.Files.Count == 0 && own.TrueForAll(delegate(CatalogItem i) { return l.Can(i) == "Установить"; }), "программа без модулей");
             foreach (CatalogItem i in own) web[i.url] = File.ReadAllBytes(Path.Combine(here, "modules/" + i.file));
-            l.Install(own[3].file, Updates.Module(own[3]));
+            l.Install(own[3], Updates.Module(own[3]));
             Check(l.Can(own[3]) == "Установлен" && l.Can(own[4]) == "Установить" && l.Files.Count == 1 && l.Files[0].Own, "поставлен только один модуль");
             foreach (CatalogItem i in own)
             {
                 Version mv;
                 ModuleFile mf = Named(new ModuleLoader(Path.Combine(here, "modules"), new List<ModuleChoice>()), i.file);
-                Check(mf.Own && mf.Name == i.name && mf.About == i.about && mf.Device == i.device && Updates.TryVersion(mf.Version, out mv) && mv == Updates.Current, "сведения и версия " + i.file + ": " + mf.Version);
+                Check(mf.Own && mf.Name == i.name && mf.About == i.about && mf.Device == i.device && Updates.TryVersion(mf.Version, out mv) && mf.Version == i.version, "сведения и версия " + i.file + ": " + mf.Version);
             }
             l = new ModuleLoader(bare, choices);
             Check(l.Files[0].Want && l.Files[0].Own, "свой модуль из выпуска работает как встроенный");
             l.Choose(l.Files[0], false); l.Files[0].Running = true; l.Remove(own[3].file);
             Check(l.Files[0].Gone && l.Can(own[3]) == "Установить" && choices.Count == 0 && !File.Exists(Path.Combine(bare, own[3].file)), "удалён, доработает до перезапуска");
-            l.Install(own[3].file, Updates.Module(own[3])); Check(!l.Files[0].Gone && l.Files[0].Want && l.Files.Count == 1, "поставлен снова");
+            l.Install(own[3], Updates.Module(own[3])); Check(!l.Files[0].Gone && l.Files[0].Want && l.Files.Count == 1, "поставлен снова");
             l.Files[0].Running = false; l.Remove(own[3].file); Check(l.Files.Count == 0, "неработающий исчезает сразу");
             File.WriteAllBytes(Path.Combine(bare, "Bench.dll"), mod); l = new ModuleLoader(bare, choices);
             Check(l.Can(own[2]) == "Обновить" && !l.Files[0].Own, "чужой файл на месте своего можно заменить настоящим");
-            l.Install("Bench.dll", Updates.Module(own[2])); Check(l.Files[0].Own && l.Can(own[2]) == "Установлен", "настоящий модуль на месте");
+            l.Install(own[2], Updates.Module(own[2])); Check(l.Files[0].Own && l.Can(own[2]) == "Установлен", "настоящий модуль на месте");
 
             web[list] = Encoding.UTF8.GetBytes(File.ReadAllText("catalog.json"));
             int entries = File.ReadAllText("catalog.json").Split(new string[] { "\"file\"" }, StringSplitOptions.None).Length - 1;
             Check(Updates.Catalog().Count == entries, "catalog.json заполнен верно");
+
+            // Модули со своими версиями
+            string mine = "https://raw.githubusercontent.com/" + Updates.Repo + "/modules/", line = "{\"file\":\"Bench.dll\",\"name\":\"Замеры FPS\",\"version\":\"VER\",\"api\":2,\"changes\":\"- новое\",\"url\":\"URL\",\"sha256\":\"" + ModuleLoader.HashOf(app) + "\"}";
+            web[mine + "modules.json"] = Encoding.UTF8.GetBytes("{\"modules\":[" + line.Replace("VER", "99.0.0").Replace("URL", mine + "Bench/99.0.0/Bench.dll") + "," + line.Replace("VER", "99.0.0").Replace("URL", "https://github.com/evil/x/Bench.dll") + "]}");
+            List<CatalogItem> later = Updates.Modules();
+            Check(later.Count == 1 && later[0].Official && later[0].changes == "- новое", "список своих модулей: только из репозитория программы");
+            string sep = Path.Combine(home, "sep"); Directory.CreateDirectory(sep); File.Copy(Path.Combine(here, "modules/Bench.dll"), Path.Combine(sep, "Bench.dll")); File.Copy(Path.Combine(here, "modules/Modes.dll"), Path.Combine(sep, "Modes.dll"));
+            choices = new List<ModuleChoice>(); l = new ModuleLoader(sep, choices); l.Choose(Named(l, "Modes.dll"), false);
+            Check(choices.Count == 2 && l.Can(later[0]) == "Обновить" && l.Can(own[2]) == "Установлен" && l.Have(own[2]) == "5.1.0", "новая версия только у одного модуля");
+            // Программа обновилась и знает уже другие суммы, модули прежние.
+            l = new ModuleLoader(sep, choices, new Dictionary<string, string>());
+            Check(Named(l, "Bench.dll").Own && Named(l, "Bench.dll").Want && Named(l, "Modes.dll").Own && !Named(l, "Modes.dll").Want, "после обновления программы прежние модули остаются своими");
+            web[later[0].url] = app; l.Install(later[0], Updates.Module(later[0])); l = new ModuleLoader(sep, choices, new Dictionary<string, string>());
+            Check(Named(l, "Bench.dll").Own && Named(l, "Bench.dll").Want && l.Can(later[0]) == "Установлен", "обновлённый модуль свой и включён");
+            File.AppendAllText(Path.Combine(sep, "Bench.dll"), "x"); l = new ModuleLoader(sep, choices, new Dictionary<string, string>());
+            Check(!Named(l, "Bench.dll").Own && !Named(l, "Bench.dll").Want && l.Can(later[0]) == "Обновить", "подменённый файл выключен");
+            CatalogItem fake = later[0]; fake.Official = false; Check(l.Can(fake) == "Встроен", "сторонний каталог не займёт имя своего модуля");
+
+            // Готовые модули из архива выпуска, собранные раньше, работают с этой программой.
+            if (!string.IsNullOrEmpty(real))
+            {
+                string old = Path.Combine(home, "old"); Directory.CreateDirectory(Path.Combine(old, "modules"));
+                Config oc = Config.Default();
+                foreach (KeyValuePair<string, byte[]> file in Updates.Files(File.ReadAllBytes(real)))
+                    if (file.Key.StartsWith("modules/")) { File.WriteAllBytes(Path.Combine(old, file.Key), file.Value); oc.Modules.Add(new ModuleChoice { File = file.Key.Substring(8), On = true, Hash = ModuleLoader.HashOf(file.Value) }); }
+                oc.Save(Path.Combine(old, "config.json"));
+                ActionBook.Kinds.Clear();
+                MainForm w = new MainForm(old, false, false, false); w.Show();
+                foreach (string title in w.Titles.Split('|')) { w.ShowPage(title); for (int n = 0; n < 5; n++) { System.Windows.Forms.Application.DoEvents(); System.Threading.Thread.Sleep(60); } }
+                Check(w.Failed == "" && w.Titles.Split('|').Length == 11 && w.Buttons.Count == 7, "готовые модули работают: " + w.Titles + " " + w.Failed); w.Quit();
+            }
 
             // Сторонние репозитории
             Check(Updates.RepoName("https://github.com/Some-One/my.mods/releases") == "Some-One/my.mods" && Updates.RepoName(" a/b ") == "a/b" && Updates.RepoName("github.com/a/b.git") == "a/b" && Updates.RepoName("https://evil.ru/a/b") == null
@@ -142,7 +173,7 @@ namespace BlazeButtons
             Check(c.Count == 1 && c[0].Source == "some/mods" && c[0].page == "https://github.com/some/mods", "из чужого репозитория только его файлы: " + c.Count);
             web[c[0].url] = mod;
             choices = new List<ModuleChoice>(); l = new ModuleLoader(Path.Combine(home, "third"), choices);
-            Check(l.Can(c[0]) == "Установить", "модуль из чужого репозитория"); l.Install(c[0].file, Updates.Module(c[0]), c[0].Source);
+            Check(l.Can(c[0]) == "Установить", "модуль из чужого репозитория"); l.Install(c[0], Updates.Module(c[0]));
             l.Choose(l.Files[0], false); l.Choose(l.Files[0], true);
             Check(choices.Count == 1 && choices[0].Source == "some/mods" && l.Can(c[0]) == "Установлен" && !l.Files[0].Own, "откуда поставлен, не забывается");
             c[0].sha256 = ModuleLoader.HashOf(app); c[0].version = "99.0"; Check(l.Can(c[0]) == "Обновить", "обновление из того же репозитория");

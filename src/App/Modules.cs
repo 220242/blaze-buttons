@@ -18,6 +18,7 @@ namespace BlazeButtons
         public string File { get; set; }
         public bool On { get; set; }
         public string Hash { get; set; }
+        public bool Own { get; set; }        // файл выпущен вместе с программой или взят из её списка модулей
         public string Source { get; set; }   // из какого репозитория поставлен; null: положен вручную или из основного каталога
     }
 
@@ -74,6 +75,8 @@ namespace BlazeButtons
         static readonly Dictionary<string, Assembly> loaded = new Dictionary<string, Assembly>(StringComparer.OrdinalIgnoreCase);
 
         public string Folder { get { return folder; } }
+        public List<CatalogItem> Latest = new List<CatalogItem>();   // последний полученный список своих модулей
+        public int Newer { get { return Latest.FindAll(delegate(CatalogItem i) { return Can(i) == "Обновить"; }).Count; } }
 
         static ModuleLoader()
         {
@@ -86,8 +89,8 @@ namespace BlazeButtons
             };
         }
 
-        // Список своих модулей вшит в программу при сборке: файл, SHA-256, название, описание, устройство через табуляцию.
-        // По нему свои модули отличаются от чужих и подменённых, и по нему же их можно скачать из выпуска по одному.
+        // Список своих модулей вшит в программу при сборке: файл, SHA-256, название, описание, устройство, версия, Api через табуляцию.
+        // По нему свои модули отличаются от чужих и подменённых. Более новые берутся из списка в ветке modules репозитория.
         public static List<CatalogItem> OwnItems()
         {
             List<CatalogItem> r = new List<CatalogItem>();
@@ -97,17 +100,19 @@ namespace BlazeButtons
                         for (string l = t.ReadLine(); l != null; l = t.ReadLine())
                         {
                             string[] p = l.Split('\t');
-                            if (p.Length != 5) continue;
+                            if (p.Length != 7) continue;
                             CatalogItem i = new CatalogItem();
                             i.file = p[0]; i.sha256 = p[1]; i.name = p[2]; i.about = p[3]; i.device = p[4];
-                            i.author = "встроенный"; i.version = Updates.Current.ToString(); i.api = ModuleHost.Version;
-                            i.url = "https://github.com/" + Updates.Repo + "/releases/download/v" + Updates.Current + "/" + i.file;
-                            i.page = "https://github.com/" + Updates.Repo;
+                            i.author = "встроенный"; i.version = p[5]; i.api = int.Parse(p[6]); i.Official = true;
+                            i.url = "https://raw.githubusercontent.com/" + Updates.Repo + "/modules/" + Path.GetFileNameWithoutExtension(i.file) + "/" + i.version + "/" + i.file;
+                            i.page = "https://github.com/" + Updates.Repo + "/blob/main/src/Modules/" + Path.GetFileNameWithoutExtension(i.file) + "/CHANGELOG.md";
                             r.Add(i);
                         }
-            r.Sort(delegate(CatalogItem a, CatalogItem b) { return Place(a.file) - Place(b.file); });
+            r.Sort(InOrder);
             return r;
         }
+
+        public static int InOrder(CatalogItem a, CatalogItem b) { int x = Place(a.file), y = Place(b.file); return x != y ? x - y : string.CompareOrdinal(a.file, b.file); }
 
         static Dictionary<string, string> OwnHashes()
         {
@@ -116,9 +121,17 @@ namespace BlazeButtons
             return r;
         }
 
-        // Свой ли это модуль: файл именно той сборки, которую знает программа.
-        public bool Own(CatalogItem i) { return Own(i.file, i.sha256); }
-        bool Own(string file, string hash) { string h; return hash != null && known.TryGetValue(file, out h) && Same(h, hash); }
+        // Свой ли это файл: его знает эта сборка, или программа сама взяла его из своего списка модулей.
+        bool Own(string file, string hash)
+        {
+            string h;
+            if (hash == null) return false;
+            if (known.TryGetValue(file, out h) && Same(h, hash)) return true;
+            ModuleChoice c = Choice(file);
+            return c != null && c.Own && c.Hash == hash;
+        }
+
+        ModuleChoice Choice(string file) { return choices.Find(delegate(ModuleChoice x) { return x != null && Same(x.File, file); }); }
 
         public static string HashOf(byte[] b) { using (SHA256 h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(b)).Replace("-", "").ToLowerInvariant(); }
 
@@ -134,10 +147,12 @@ namespace BlazeButtons
                 f.File = Path.GetFileName(path);
                 Read(f, path);
                 f.Own = Own(f.File, f.Hash);
-                ModuleChoice c = choices.Find(delegate(ModuleChoice x) { return Same(x.File, f.File); });
+                ModuleChoice c = Choice(f.File);
                 f.Want = c == null ? f.Own && Machine.Fits(f.Device) : c.On && (f.Own || c.Hash == f.Hash);
                 f.Changed = !f.Own && c != null && c.On && c.Hash != f.Hash;
                 Files.Add(f);
+                // Запоминаем свои файлы: следующая версия программы будет знать уже другие контрольные суммы, а модуль останется прежним.
+                if (f.Own && (c == null || !c.Own || c.Hash != f.Hash)) Choose(f, f.Want);
             }
             Files.Sort(delegate(ModuleFile a, ModuleFile b) { int x = Place(a), y = Place(b); return x != y ? x - y : string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase); });
         }
@@ -149,7 +164,7 @@ namespace BlazeButtons
                 // Сведения о файле читаются без запуска его кода.
                 f.Bytes = File.ReadAllBytes(path); f.Hash = HashOf(f.Bytes);
                 FileVersionInfo v = FileVersionInfo.GetVersionInfo(path);
-                f.Name = Or(v.FileDescription, Path.GetFileNameWithoutExtension(path)); f.About = Or(v.Comments, ""); f.Version = Or(v.FileVersion, "?"); f.Author = Or(v.CompanyName, "автор не указан"); f.Device = Or(v.LegalTrademarks, "");
+                f.Name = Or(v.FileDescription, Path.GetFileNameWithoutExtension(path)); f.About = Or(v.Comments, ""); f.Version = Or(v.FileVersion, "?"); Version short3; if (Updates.TryVersion(f.Version, out short3)) f.Version = short3.ToString(); f.Author = Or(v.CompanyName, "автор не указан"); f.Device = Or(v.LegalTrademarks, "");
             }
             catch (Exception e) { f.Name = f.Name ?? f.File; f.About = f.Version = f.Author = ""; f.Problem = "файл не читается: " + e.Message; }
         }
@@ -159,23 +174,27 @@ namespace BlazeButtons
         // Что можно сделать с модулем из каталога.
         public string Can(CatalogItem i)
         {
-            if (Taken(i.file) && !Own(i)) return "Встроен";
+            if (Taken(i.file) && !i.Official) return "Встроен";
             if (i.api > ModuleHost.Version) return "Не подходит";
             ModuleFile f = Files.Find(delegate(ModuleFile x) { return Same(x.File, i.file); });
             if (f == null || f.Gone) return "Установить";
-            if (Own(i)) return Same(f.Hash, i.sha256) ? "Установлен" : "Обновить";
-            if (!Same(f.Hash, i.sha256) && !Same(From(i.file), i.Source ?? Updates.Repo)) return "Имя занято";   // модуль обновляется только оттуда, откуда поставлен
+            if (Same(f.Hash, i.sha256)) return "Установлен";
+            if (i.Official && !f.Own) return "Обновить";   // на месте своего модуля лежит чужой файл
+            if (!i.Official && !Same(From(i.file), i.Source ?? Updates.Repo)) return "Имя занято";   // модуль обновляется только оттуда, откуда поставлен
             Version have, there;
-            return f.Hash != i.sha256.ToLowerInvariant() && Updates.TryVersion(i.version, out there) && (!Updates.TryVersion(f.Version, out have) || there > have) ? "Обновить" : "Установлен";
+            return Updates.TryVersion(i.version, out there) && (!Updates.TryVersion(f.Version, out have) || there > have) ? "Обновить" : "Установлен";
         }
 
-        string From(string file) { ModuleChoice c = choices.Find(delegate(ModuleChoice x) { return Same(x.File, file); }); return c == null || c.Source == null ? Updates.Repo : c.Source; }
+        // Какая версия стоит сейчас; null, если модуля нет.
+        public string Have(CatalogItem i) { ModuleFile f = Files.Find(delegate(ModuleFile x) { return Same(x.File, i.file) && !x.Gone; }); return f == null ? null : f.Version; }
+
+        string From(string file) { ModuleChoice c = Choice(file); return c == null || c.Source == null ? Updates.Repo : c.Source; }
 
         // Файл уже проверен по каталогу, и человек согласился его поставить. Работать он начнёт после перезапуска.
-        public void Install(string file, byte[] bytes) { Install(file, bytes, null); }
-        public void Install(string file, byte[] bytes, string source)
+        public void Install(CatalogItem i, byte[] bytes)
         {
-            if (Taken(file) && !Own(file, HashOf(bytes))) throw new UserException("это имя занято встроенным модулем");
+            string file = i.file, source = i.Source;
+            if (Taken(file) && !i.Official) throw new UserException("это имя занято встроенным модулем");
             Directory.CreateDirectory(folder);
             string path = Path.Combine(folder, file), tmp = path + ".tmp";
             File.WriteAllBytes(tmp, bytes);
@@ -184,7 +203,7 @@ namespace BlazeButtons
             if (f == null) { f = new ModuleFile(); f.File = file; Files.Add(f); }
             f.Problem = ""; f.Gone = false;
             Read(f, path);
-            f.Own = Own(file, f.Hash);
+            f.Own = i.Official;
             f.Fresh = true;
             Choose(f, true);
             choices[choices.Count - 1].Source = source;
@@ -210,9 +229,9 @@ namespace BlazeButtons
 
         public void Choose(ModuleFile f, bool on)
         {
-            ModuleChoice c = new ModuleChoice(), was = choices.Find(delegate(ModuleChoice x) { return x != null && Same(x.File, f.File); });
+            ModuleChoice c = new ModuleChoice(), was = Choice(f.File);
             choices.RemoveAll(delegate(ModuleChoice x) { return x == null || Same(x.File, f.File); });
-            c.File = f.File; c.On = on; c.Hash = f.Hash; c.Source = was == null ? null : was.Source;
+            c.File = f.File; c.On = on; c.Hash = f.Hash; c.Own = f.Own; c.Source = was == null ? null : was.Source;
             choices.Add(c);
             f.Want = on; f.Changed = false;
         }
@@ -332,7 +351,7 @@ namespace BlazeButtons
         readonly string folder;
         public ModuleHost(MainForm f, ModuleFile m, string home) { form = f; file = m; folder = Path.Combine(Path.Combine(home, "data"), m.Module.Id.ToLowerInvariant()); }
 
-        public const int Version = 2;   // 2: IInput, пометка устройства
+        public const int Version = 3;   // 2: IInput, пометка устройства; 3: Glyph.Menu
         public int Api { get { return Version; } }
         public string Home { get { return form.Home; } }
         public string Folder { get { Directory.CreateDirectory(folder); return folder; } }
@@ -454,6 +473,8 @@ namespace BlazeButtons
         {
             again = loader.Files.Exists(delegate(ModuleFile f) { return f.Problem == "" && (f.Want != f.Running || (f.Fresh && f.Want)); });
             restart.Visible = again;
+            int news = loader.Newer;
+            catalog.Text = news > 0 ? "Каталог, новых версий: " + news : "Каталог"; catalog.Look = news > 0 ? Look.Primary : Look.Normal; catalog.Invalidate();
             if (again) Say("Перемены вступят в силу после перезапуска программы.", Ui.Warn); else Say(Tip);
             box.Fit();
             PerformLayout();

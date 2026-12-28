@@ -20,3 +20,33 @@ jobs:
         with:
           name: BlazeButtons
           path: ${{ runner.temp }}/BlazeButtons
+
+  # Модули выпускаются сами по себе: собираем те, у которых вырос номер, и кладём в ветку modules. Остальные не трогаем.
+  modules:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency: modules
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: modules
+          path: published
+      - run: sudo apt-get update && sudo apt-get install -y mono-devel unzip
+      - name: Reference assemblies
+        run: |
+          curl -fsSL -o ref.zip https://www.nuget.org/api/v2/package/Microsoft.NETFramework.ReferenceAssemblies.net48/1.0.3
+          unzip -q ref.zip -d "$RUNNER_TEMP/ref"
+      - run: python3 modules.py publish published "$RUNNER_TEMP/ref/build/.NETFramework/v4.8" | tee "$RUNNER_TEMP/news"
+      - name: Push
+        run: |
+          cd published
+          git add -A
+          git diff --cached --quiet && exit 0
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git commit -q -m "$(tail -1 "$RUNNER_TEMP/news")"
+          git push origin HEAD:modules

@@ -11,8 +11,8 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Blaze Buttons")]
-[assembly: AssemblyVersion("5.1.0.0")]
-[assembly: AssemblyFileVersion("5.1.0.0")]
+[assembly: AssemblyVersion("5.2.0.0")]
+[assembly: AssemblyFileVersion("5.2.0.0")]
 
 namespace BlazeButtons
 {
@@ -318,18 +318,53 @@ namespace BlazeButtons
                 Release r = Updates.Latest();
                 bool newer = r.Version > Updates.Current;
                 if (newer && ahead) Updates.Fetch(r, home);
+                List<CatalogItem> mods = null;
+                try { mods = Updates.Modules(); }
+                catch (UserException e) { Log.Write("ОШИБКА", "Обновления модулей: " + e.Message); }
                 return delegate
                 {
+                    string extra = mods == null ? "" : ModuleNews(mods, ahead);
                     Log.Write("ОБНОВЛЕНИЕ", "На GitHub версия " + r.Version + ", здесь " + Updates.Current);
                     options.NewHint.Text = "версия " + Updates.Current + ", проверено в " + DateTime.Now.ToString("HH:mm"); options.NewHint.Invalidate();
-                    if (!newer) { if (asked) options.Say("Стоит последняя версия, " + Updates.Current + "."); return; }
+                    if (!newer)
+                    {
+                        if (asked) options.Say("Стоит последняя версия, " + Updates.Current + "." + extra, extra == "" ? Ui.Good : Ui.Warn);
+                        else if (extra != "") tray.ShowBalloonTip(5000, "Blaze Buttons", extra.Trim(), ToolTipIcon.Info);
+                        return;
+                    }
                     release = r;
                     options.Check.Text = "Обновить до " + r.Version; options.Check.Look = Look.Primary; options.PerformLayout(); options.Check.Invalidate();
-                    string s = "Вышла версия " + r.Version + (ahead ? ". Она встанет при следующем запуске программы." : ". Поставить её можно в «Настройках».");
+                    string s = "Вышла версия " + r.Version + (ahead ? ". Она встанет при следующем запуске программы." : ". Поставить её можно в «Настройках».") + extra;
                     options.Say(s, Ui.Good);
                     if (!asked) tray.ShowBalloonTip(5000, "Blaze Buttons", s, ToolTipIcon.Info);
                 };
             }, asked);
+        }
+
+        // У модулей свои версии, программа для них не нужна. Возвращает, что сказать человеку.
+        string ModuleNews(List<CatalogItem> mods, bool ahead)
+        {
+            loader.Latest = new List<CatalogItem>(mods);
+            modules.Fresh();
+            mods.RemoveAll(delegate(CatalogItem i) { return loader.Can(i) != "Обновить"; });
+            if (mods.Count == 0) return "";
+            string names = string.Join(", ", mods.ConvertAll(delegate(CatalogItem i) { return "«" + i.name + "» " + i.version; }).ToArray());
+            Log.Write("ОБНОВЛЕНИЕ", "Новые версии модулей: " + names);
+            if (!ahead) return " Есть новые версии модулей: " + names + ". Они в «Каталоге» на странице «Модули».";
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    List<byte[]> got = mods.ConvertAll<byte[]>(Updates.Module);
+                    Later(delegate
+                    {
+                        try { for (int n = 0; n < mods.Count; n++) loader.Install(mods[n], got[n]); Save(); modules.Fresh(); }
+                        catch (Exception e) { Log.Write("ОШИБКА", "Обновление модулей: " + e); }
+                    });
+                }
+                catch (Exception e) { Log.Write("ОШИБКА", "Обновление модулей: " + e.Message); }
+            });
+            return " Обновляю модули: " + names + ". Новые версии заработают после перезапуска программы.";
         }
 
         // Прежняя версия при обновлении могла не положить модуль, о котором ещё не знала. Скачиваем его сами, один раз.
@@ -354,7 +389,7 @@ namespace BlazeButtons
                     {
                         try
                         {
-                            for (int n = 0; n < add.Count; n++) { loader.Install(add[n].file, got[n]); config.Known.Add(add[n].file); }
+                            for (int n = 0; n < add.Count; n++) { loader.Install(add[n], got[n]); config.Known.Add(add[n].file); }
                             Save();
                             Restart(false, pages[Math.Max(0, page)].Title);
                         }

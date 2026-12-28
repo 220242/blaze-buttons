@@ -38,7 +38,7 @@ namespace BlazeButtons
             ModuleLoader l = new ModuleLoader(mods, choices);
             Check(l.Files.Count == 9 && l.Files.FindAll(delegate(ModuleFile f) { return f.Own && f.Want; }).Count == 7, "свои модули включены: " + l.Files.Count);
             Check(l.Files[0].File == "Buttons.dll" && l.Files[3].File == "Power.dll" && l.Files[6].File == "Modes.dll", "порядок модулей");
-            Check(Named(l, "Macros.dll").Name == "Макросы" && Named(l, "Macros.dll").Version == Updates.Current + ".0" && Named(l, "Macros.dll").Author == "Blaze Buttons", "сведения о модуле: " + Named(l, "Macros.dll").Name);
+            Check(Named(l, "Macros.dll").Name == "Макросы" && Named(l, "Macros.dll").Version == "5.1.0" && Named(l, "Macros.dll").Author == "Blaze Buttons", "сведения о модуле: " + Named(l, "Macros.dll").Name);
             ModuleFile broken = Named(l, "Broken.dll"), junk = Named(l, "Junk.dll");
             Check(!broken.Own && !broken.Want && !junk.Want, "сторонние выключены");
             l.Choose(broken, true); l.Choose(junk, true);
@@ -84,7 +84,7 @@ namespace BlazeButtons
             Application.ThreadException += delegate(object o, System.Threading.ThreadExceptionEventArgs e) { Check(false, "ошибка в окне: " + e.Exception); };
             MainForm form = new MainForm(home, false, false, false);
             form.Show(); Application.DoEvents();
-            Check(form.Titles == "Оверлей|Устройство|Настройки|Модули|Кнопки|Макросы|Замеры|Мощность|Игра|Режимы", "страницы: " + form.Titles);
+            Check(form.Titles == "Оверлей|Устройство|Настройки|Модули|Кнопки|Макросы|Замеры|Мощность|Игра|Меню|Режимы", "страницы: " + form.Titles);
             Check(form.Failed.IndexOf("Junk.dll") >= 0 && form.Failed.IndexOf("Broken") < 0 && form.Failed.IndexOf("Macros") < 0 && form.Failed.Split('|').Length == 1, "сбоит только испорченный файл: " + form.Failed);
             foreach (string type in new string[] { "monitor", "bench", "preset", "auto", "menu", "broken" }) Check(ActionBook.Program().Exists(delegate(ActionItem i) { return i.Type == type; }), "действие " + type);
             Check(ActionBook.Name("preset", "") == "Следующий пресет мощности" && ActionBook.Name("macro", js.Serialize(0)) == "Уже удалено" && ActionBook.Name("нет", "") == "Нужен выключенный модуль", "названия действий");
@@ -93,6 +93,19 @@ namespace BlazeButtons
             Check(BrokenModule.Ticks == 0, "модуль загружен отдельно от проверок");
             Check(form.Failed.Split('|').Length == 1, "после обхода страниц ошибок нет: " + form.Failed);
             Check(form.Buttons.Count == 7 && form.Buttons[0].Id == "game", "модуль дал программе кнопки");
+            BlazeButtons.Menu.MenuSettings ms = new BlazeButtons.Menu.MenuSettings();
+            Check(ms.Presets && ms.Auto && ms.Overlay && ms.Bright && ms.Loud && ms.Rate && !ms.Left && js.Deserialize<BlazeButtons.Menu.MenuSettings>("{\"Rate\":false}").Bright, "меню по умолчанию показывает всё");
+            BlazeButtons.Menu.QuickMenu.ReadBrightness = BlazeButtons.Menu.QuickMenu.ReadLoudness = delegate { return 40; };
+            BlazeButtons.Menu.QuickMenu.ReadRate = delegate { return 60; }; BlazeButtons.Menu.QuickMenu.ReadRates = delegate { return new List<int> { 60, 120 }; };
+            foreach (bool on in new bool[] { true, false })
+            {
+                ms.Presets = ms.Auto = ms.Overlay = ms.Bright = ms.Rate = on;
+                BlazeButtons.Menu.QuickMenu qm = new BlazeButtons.Menu.QuickMenu(new ModuleHost(form, new ModuleFile { File = "Menu.dll", Module = new BlazeButtons.Menu.MenuModule() }, home), ms);
+                qm.Toggle(); for (int i = 0; i < 20; i++) { Application.DoEvents(); System.Threading.Thread.Sleep(10); }
+                int shown = 0; foreach (Control k in qm.Controls[0].Controls) if (k.Visible) shown++;
+                Check(qm.Visible && (on ? shown > 6 : shown == 3), "состав меню: " + shown);   // без остального: заголовок, «Закрыть» и громкость
+                ms.Left = on; qm.Rebuild(); Check(qm.Visible && (qm.Left < 100) == on, "сторона экрана"); qm.Toggle(); Check(!qm.Visible, "меню закрыто"); qm.Dispose();
+            }
             int seen = 0; form.ButtonsChanged += delegate { seen++; };
             form.Assign(form.Buttons[0], "osk", "");
             Check(seen == 1 && Config.Load(config, out problem).Buttons[0].Action.Type == "osk" && Config.Load(config, out problem).Known == null, "назначение сохраняется");

@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Быстрое меню")]
 [assembly: AssemblyDescription("Окно поверх игры: пресеты мощности, яркость, громкость, частота экрана")]
 [assembly: AssemblyCompany("Blaze Buttons")]
-[assembly: AssemblyVersion("5.1.0.0")]
-[assembly: AssemblyFileVersion("5.1.0.0")]
+[assembly: AssemblyVersion("5.2.0.0")]
+[assembly: AssemblyFileVersion("5.2.0.0")]
 
 namespace BlazeButtons.Menu
 {
@@ -150,7 +150,13 @@ namespace BlazeButtons.Menu
     {
         QuickMenu menu;
         public override string Id { get { return "menu"; } }
-        public override void Start(IHost host) { menu = new QuickMenu(host); host.AddAction("menu", "Быстрое меню", menu.Toggle); }
+        public override void Start(IHost host)
+        {
+            MenuSettings s = host.Load<MenuSettings>();
+            menu = new QuickMenu(host, s);
+            host.AddAction("menu", "Быстрое меню", menu.Toggle);
+            host.AddPage(Glyph.Menu, new MenuPage(host, s, menu));
+        }
         public override void Tick() { menu.Tick(); }
         public override void Stop() { menu.Dispose(); }
     }
@@ -162,6 +168,7 @@ namespace BlazeButtons.Menu
         internal static Func<int> ReadBrightness = Hardware.Brightness, ReadLoudness = Hardware.Loudness, ReadRate = Hardware.Rate;   // заменяются при проверке без Windows
         internal static Func<List<int>> ReadRates = Hardware.Rates;
         readonly IHost host;
+        readonly MenuSettings settings;
         readonly IPower power;        // null: модуль выключен
         readonly IAutoPower pilot;
         readonly List<PresetTile> tiles = new List<PresetTile>();
@@ -177,9 +184,9 @@ namespace BlazeButtons.Menu
         Point cursor;
         DateTime touched;
 
-        public QuickMenu(IHost h)
+        public QuickMenu(IHost h, MenuSettings s)
         {
-            host = h; power = h.Find<IPower>(); pilot = h.Find<IAutoPower>();
+            host = h; settings = s; power = h.Find<IPower>(); pilot = h.Find<IAutoPower>();
             setBright = new Latest("Яркость", Hardware.SetBrightness, h.Error); setLoud = new Latest("Громкость", Hardware.SetLoudness, h.Error);
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; TopMost = true; StartPosition = FormStartPosition.Manual;
             AutoScaleMode = AutoScaleMode.None; BackColor = Ui.Line;
@@ -187,12 +194,11 @@ namespace BlazeButtons.Menu
             close = new Btn("Закрыть", Look.Normal, Hide);
             rate = new Btn("", Look.Normal, NextRate);
             target = new Slider("Цель", pilot == null ? 20 : pilot.Least, pilot == null ? 120 : pilot.Most, pilot == null ? 40 : pilot.Target, "FPS");
-            foreach (Slider s in new Slider[] { target, bright, loud }) s.Lead = 130;
+            foreach (Slider each in new Slider[] { target, bright, loud }) each.Lead = 130;
             bright.Color = Ui.Warn; loud.Color = Ui.Cool; target.Color = Ui.Good;
             auto.Changed += delegate { if (!filling) pilot.On = auto.Checked; };
             show.Changed += delegate { if (!filling) host.Game.OverlayOn = show.Checked; };
             target.Changed += delegate { if (!filling) pilot.Target = target.Value; };
-            auto.Visible = target.Visible = pilot != null;
             bright.Changed += delegate { if (!filling) setBright.Set(bright.Value); };
             loud.Changed += delegate { if (!filling) setLoud.Set(loud.Value); };
             back.Controls.AddRange(new Control[] { title, close, rate, auto, show, target, bright, loud });
@@ -220,9 +226,9 @@ namespace BlazeButtons.Menu
             host.Log("открыто");
             ThreadPool.QueueUserWorkItem(delegate
             {
-                int b = Read("Яркость", ReadBrightness), l = Read("Громкость", ReadLoudness), h = Read("Частота", ReadRate);
+                int b = settings.Bright ? Read("Яркость", ReadBrightness) : -1, l = settings.Loud ? Read("Громкость", ReadLoudness) : -1, h = settings.Rate ? Read("Частота", ReadRate) : -1;
                 List<int> all;
-                try { all = ReadRates(); } catch (Exception e) { host.Error("Частота: " + e.Message); all = new List<int>(); }
+                try { all = settings.Rate ? ReadRates() : new List<int>(); } catch (Exception e) { host.Error("Частота: " + e.Message); all = new List<int>(); }
                 try { BeginInvoke((MethodInvoker)delegate { Values(b, l, h, all); }); }
                 catch (InvalidOperationException) { }   // окно закрывается
             });
@@ -252,13 +258,16 @@ namespace BlazeButtons.Menu
             catch (Exception e) { host.Error("Частота: " + e.Message); rate.Text = "Не вышло"; }
         }
 
+        // Настройки поменяли, пока меню открыто: собираем его заново.
+        public void Rebuild() { if (Visible) { Hide(); Toggle(); } }
+
         void Fill()
         {
             filling = true;
             show.Checked = host.Game.OverlayOn;
             if (pilot != null) { auto.Checked = pilot.On; target.Value = pilot.Target; }
             filling = false;
-            IList<PowerPreset> list = power == null ? new List<PowerPreset>() : power.Presets;
+            IList<PowerPreset> list = power == null || !settings.Presets ? new List<PowerPreset>() : power.Presets;
             if (tiles.Count != list.Count)
             {
                 foreach (PresetTile t in tiles) { back.Controls.Remove(t); t.Dispose(); }
@@ -280,6 +289,7 @@ namespace BlazeButtons.Menu
             int m = Ui.Px(22), gap = Ui.Px(10), w = Ui.Px(640), iw = w - 2 * m, y = Ui.Px(16), th = Ui.Px(96), b = Ui.Px(1);
             title.SetBounds(m, y, Ui.Px(220), Ui.Px(44));
             close.SetBounds(w - m - close.Wide, y, close.Wide, Ui.Px(44));
+            rate.Visible = settings.Rate;
             rate.SetBounds(close.Left - gap - Ui.Px(170), y, Ui.Px(170), Ui.Px(44));
             y += Ui.Px(58);
             int cols = tiles.Count <= 4 ? Math.Max(3, tiles.Count) : 4;
@@ -287,7 +297,9 @@ namespace BlazeButtons.Menu
             y += (tiles.Count + cols - 1) / cols * (th + gap) + Ui.Px(4);
             foreach (Control c in new Control[] { auto, target, show, bright, loud })
             {
-                if (pilot == null && (c == auto || c == target)) continue;
+                bool on = c == show ? settings.Overlay : c == bright ? settings.Bright : c == loud ? settings.Loud : settings.Auto && pilot != null;
+                c.Visible = on;
+                if (!on) continue;
                 int h = Ui.Px(58);
                 c.SetBounds(m, y, iw, h);
                 y += h;
@@ -303,7 +315,7 @@ namespace BlazeButtons.Menu
                 using (GraphicsPath p = Ui.Round(new RectangleF(0, 0, s.Width, s.Height), Ui.Px(18))) Region = new Region(p);
                 if (old != null) old.Dispose();
             }
-            Location = new Point(a.Right - Width - Ui.Px(16), a.Top + (a.Height - Height) / 2);
+            Location = new Point(settings.Left ? a.Left + Ui.Px(16) : a.Right - Width - Ui.Px(16), a.Top + (a.Height - Height) / 2);
         }
 
         public void Tick()

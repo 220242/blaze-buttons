@@ -33,6 +33,8 @@ namespace BlazeButtons
         public string sha256 { get; set; }
         public string page { get; set; }
         public string device { get; set; }    // для какого устройства; пусто: для любого
+        public string changes { get; set; }   // что нового в этой версии
+        internal bool Official;               // из списка модулей самой программы
         internal string Source;               // сторонний репозиторий; null: основной каталог
     }
 
@@ -223,7 +225,8 @@ namespace BlazeButtons
                 foreach (KeyValuePair<string, byte[]> f in files)
                 {
                     string to = f.Key == "BlazeButtons.exe" ? exe : Path.Combine(home, f.Key.Replace('/', Path.DirectorySeparatorChar));
-                    // Модуль, который эта версия знает, но его здесь нет, удалил человек. Незнакомый появился в новой версии, его ставим.
+                    // Модули обновляются отдельно. Тот, который эта версия знает, но его здесь нет, удалил человек. Незнакомый появился в новой версии, его ставим.
+                    if (f.Key.StartsWith("modules/", StringComparison.OrdinalIgnoreCase) && File.Exists(to)) continue;
                     if (!File.Exists(to) && own.Exists(delegate(CatalogItem i) { return string.Equals("modules/" + i.file, f.Key, StringComparison.OrdinalIgnoreCase); })) continue;
                     string back = null;
                     if (File.Exists(to))
@@ -286,7 +289,21 @@ namespace BlazeButtons
         // Каталог стороннего репозитория: такой же catalog.json в его корне. Файлы берём только из него же.
         public static List<CatalogItem> Catalog(string repo)
         {
-            List<CatalogItem> r = Json<CatalogFile>(Get("https://raw.githubusercontent.com/" + (repo ?? Repo) + "/" + (repo == null ? "main" : "HEAD") + "/catalog.json", MostText)).modules ?? new List<CatalogItem>();
+            return Items("https://raw.githubusercontent.com/" + (repo ?? Repo) + "/" + (repo == null ? "main" : "HEAD") + "/catalog.json", repo);
+        }
+
+        // Последние версии своих модулей. Список и файлы лежат в ветке modules репозитория программы.
+        public static List<CatalogItem> Modules()
+        {
+            List<CatalogItem> r = Items("https://raw.githubusercontent.com/" + Repo + "/modules/modules.json", Repo);
+            foreach (CatalogItem i in r) { i.Official = true; i.Source = null; i.author = "встроенный"; }
+            r.Sort(ModuleLoader.InOrder);
+            return r;
+        }
+
+        static List<CatalogItem> Items(string list, string repo)
+        {
+            List<CatalogItem> r = Json<CatalogFile>(Get(list, MostText)).modules ?? new List<CatalogItem>();
             r.RemoveAll(delegate(CatalogItem i)
             {
                 Version v;
@@ -313,7 +330,7 @@ namespace BlazeButtons
         class View : ScrollView
         {
             public List<CatalogItem> Items = new List<CatalogItem>();
-            public Func<CatalogItem, string> Can;
+            public Func<CatalogItem, string> Can, Have;
             int Row { get { return Ui.Px(92); } }
             public override int Need(int width) { return Math.Max(1, Items.Count) * Row; }
             public int At(Point p) { int n = p.Y / Row; return n < Items.Count ? n : -1; }
@@ -331,7 +348,7 @@ namespace BlazeButtons
                     Ui.Fill(g, new RectangleF(0, y, Width, h), 16, Ui.Card, Color.Empty);
                     int w = Width - bw - 3 * m;
                     Ui.Draw(g, c.name, Ui.Font(18, true), new Rectangle(m, y + Ui.Px(12), w - Ui.Px(300), Ui.Px(28)), Ui.Text, Ui.Left);
-                    Ui.Draw(g, (c.Source ?? (string.IsNullOrEmpty(c.author) ? "автор не указан" : c.author)) + " · " + c.version, Ui.Font(14, false), new Rectangle(m + w - Ui.Px(290), y + Ui.Px(12), Ui.Px(290), Ui.Px(28)), Ui.Faint, Ui.Right);
+                    Ui.Draw(g, (c.Source ?? (string.IsNullOrEmpty(c.author) ? "автор не указан" : c.author)) + " · " + (can == "Обновить" && Have(c) != null ? Have(c) + " → " : "") + c.version, Ui.Font(14, false), new Rectangle(m + w - Ui.Px(290), y + Ui.Px(12), Ui.Px(290), Ui.Px(28)), Ui.Faint, Ui.Right);
                     Ui.Draw(g, Machine.About(c.device, c.about ?? ""), Ui.Font(14, false), new Rectangle(m, y + Ui.Px(44), w, Ui.Px(24)), Ui.Dim, Ui.Left);
                     Rectangle b = new Rectangle(Width - m - bw, y + Ui.Px(16), bw, h - Ui.Px(32));
                     Ui.Fill(g, b, 12, act ? Ui.Accent : Ui.Raised, Color.Empty);
@@ -353,7 +370,7 @@ namespace BlazeButtons
         {
             loader = l; changed = installed; sources = from;
             Head.Text = "Каталог модулей";
-            view.Can = l.Can;
+            view.Can = l.Can; view.Have = l.Have;
             view.Items = ModuleLoader.OwnItems();
             box = new ScrollBox(view);
             box.Tapped += delegate(Point p) { int n = view.At(p); if (n >= 0) Take(view.Items[n]); };
@@ -377,13 +394,17 @@ namespace BlazeButtons
             {
                 List<CatalogItem> got = new List<CatalogItem>();
                 List<string> bad = new List<string>();
+                List<CatalogItem> own = null;
+                try { own = Updates.Modules(); }
+                catch (UserException e) { bad.Add("модули программы: " + e.Message); }
                 for (int n = -1; n < from.Length; n++)
                     try { got.AddRange(Updates.Catalog(n < 0 ? null : from[n])); }
                     catch (UserException e) { bad.Add((n < 0 ? "основной каталог" : from[n]) + ": " + e.Message); }
                 got.RemoveAll(delegate(CatalogItem i) { return loader.Can(i) == "Встроен"; });
                 return delegate
                 {
-                    view.Items = ModuleLoader.OwnItems(); view.Items.AddRange(got); box.Fit();
+                    if (own != null) { loader.Latest = own; changed(); }
+                    view.Items = new List<CatalogItem>(own ?? ModuleLoader.OwnItems()); view.Items.AddRange(got); box.Fit();
                     if (bad.Count == 0) return;
                     Log.Write("ОШИБКА", "Каталог: " + string.Join("; ", bad.ToArray()));
                     Tell("Загрузилось не всё. " + string.Join("; ", bad.ToArray()) + ".", Ui.Warn);
@@ -443,13 +464,21 @@ namespace BlazeButtons
             });
         }
 
+        void OpenPage(CatalogItem i)
+        {
+            if (Updates.Trusted(i.page)) using (Process.Start(i.page)) { }
+            else Tell("У модуля нет своей страницы.", Ui.Warn);
+        }
+
         void Take(CatalogItem i)
         {
             string can = loader.Can(i);
             if (busy) return;
             if (can == "Установлен")
             {
-                if (Sheet.Pick(this, "Удалить модуль «" + i.name + "»? Его настройки останутся, поставить снова можно здесь же.", new string[] { "Удалить", "Отмена" }, 1) != 0) return;
+                int k = Sheet.Pick(this, "Модуль «" + i.name + "» " + loader.Have(i), new string[] { "История изменений", "Удалить, настройки останутся", "Отмена" }, -1);
+                if (k == 0) OpenPage(i);
+                if (k != 1) return;
                 try { loader.Remove(i.file); }
                 catch (Exception e)
                 {
@@ -462,15 +491,15 @@ namespace BlazeButtons
                 return;
             }
             if (can != "Установить" && can != "Обновить") return;
-            int n = loader.Own(i) ? 0 : Sheet.Pick(this, "«" + i.name + "» сможет всё, что и сама программа. Автор: " + (string.IsNullOrEmpty(i.author) ? "не указан" : i.author) + (i.Source == null ? "" : ", репозиторий " + i.Source), new string[] { can, "Открыть страницу модуля", "Отмена" }, 2);
-            if (n == 1 && Updates.Trusted(i.page)) using (Process.Start(i.page)) { }
-            else if (n == 1) Tell("У модуля нет своей страницы.", Ui.Warn);
+            string what = i.Official ? "«" + i.name + "» " + i.version + (string.IsNullOrEmpty(i.changes) ? "" : "\n" + i.changes) : "«" + i.name + "» сможет всё, что и сама программа. Автор: " + (string.IsNullOrEmpty(i.author) ? "не указан" : i.author) + (i.Source == null ? "" : ", репозиторий " + i.Source);
+            int n = i.Official && can == "Установить" ? 0 : Sheet.Pick(this, what, new string[] { can, i.Official ? "История изменений" : "Открыть страницу модуля", "Отмена" }, i.Official ? 0 : 2);
+            if (n == 1) OpenPage(i);
             if (n != 0 || !Machine.Agree(this, i.name, i.device)) return;
             Tell("Загружаю «" + i.name + "»…", Ui.Dim);
             Work(delegate
             {
                 byte[] b = Updates.Module(i);
-                return delegate { loader.Install(i.file, b, i.Source); changed(); view.Invalidate(); Tell("«" + i.name + "» установлен. Заработает после перезапуска программы.", Ui.Good); };
+                return delegate { loader.Install(i, b); changed(); view.Invalidate(); Tell("«" + i.name + "» установлен. Заработает после перезапуска программы.", Ui.Good); };
             });
         }
 
