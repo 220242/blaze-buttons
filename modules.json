@@ -1,6 +1,20 @@
 {
   "modules": [
     {
+      "file": "Amd.dll",
+      "name": "AMD",
+      "about": "Функции драйвера Radeon: предел FPS, генерация кадров AFMF, Chill, Anti-Lag, резкость, Vari-Bright",
+      "author": "Blaze Buttons",
+      "device": "",
+      "version": "1.0.0",
+      "source": "8aca784e5962e6db8a1ceebfa1f65ca415c2c17c3c367937d1af91be57171108",
+      "changes": "- Отдельный модуль для функций драйвера Radeon. Ограничение FPS и генерация кадров AFMF переехали сюда из модуля «Игра».\n- Новое: Chill, Anti-Lag, резкость, Vari-Bright и режимы AFMF.\n- Переключатели в быстром меню и действия для кнопок.",
+      "api": 4,
+      "sha256": "d253008a3ce3f39ece5429fd02f9b3f47a7b4961bf90a6714b6b26301ccd907c",
+      "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Amd/1.0.0/Amd.dll",
+      "page": "https://github.com/220242/blaze-buttons/blob/main/src/Modules/Amd/CHANGELOG.md"
+    },
+    {
       "file": "Bench.dll",
       "name": "Замеры FPS",
       "about": "Замер на минуту одной кнопкой и таблица прогонов: FPS, худшие 1%, ватты",
@@ -31,15 +45,15 @@
     {
       "file": "Game.dll",
       "name": "Игра",
-      "about": "Автомощность под заданный FPS, ограничение FPS и генерация кадров драйвера AMD",
+      "about": "Автомощность: держит заданный FPS наименьшими ваттами",
       "author": "Blaze Buttons",
       "device": "",
-      "version": "5.1.0",
-      "source": "f7c2b00732cf2b5b411751839bfa6cd0ea18ed924495e529e4fc7fec29b6a847",
-      "changes": "- Автомощность, ограничение FPS и генерация кадров AMD.",
-      "api": 2,
-      "sha256": "d2a98ed960032608ecd2df0809b856d3fa0462bc64c6f291d137a846930baee8",
-      "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Game/5.1.0/Game.dll",
+      "version": "5.2.0",
+      "source": "7974ef8bf87e9c5c45ba0b908748ad1a076d66adfaeaf3f41d9430be72bfb210",
+      "changes": "- Ограничение FPS и генерация кадров переехали в модуль «AMD». Здесь осталась автомощность.",
+      "api": 4,
+      "sha256": "e218e6c1b57fa26176ae919e69a9af7cc3a264307f9c55a1a5772f9ad1cb5f6b",
+      "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Game/5.2.0/Game.dll",
       "page": "https://github.com/220242/blaze-buttons/blob/main/src/Modules/Game/CHANGELOG.md"
     },
     {
@@ -59,15 +73,15 @@
     {
       "file": "Menu.dll",
       "name": "Быстрое меню",
-      "about": "Окно поверх игры: пресеты мощности, яркость, громкость, частота экрана",
+      "about": "Окно поверх игры: пресеты мощности, яркость, громкость, частота экрана, переключатели модулей",
       "author": "Blaze Buttons",
       "device": "",
-      "version": "5.2.0",
-      "source": "71b760183b701ea74570c3741b80a82a6d7f05e123a0014d02c385c4be01c7fd",
-      "changes": "- Своя страница «Меню»: открыть, назначить на кнопку, выбрать содержимое и сторону экрана.",
-      "api": 3,
-      "sha256": "9b3c4ed7387dacf2e9af2b4148728487cceeb240b6345793560a2c8b2a2b0aae",
-      "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Menu/5.2.0/Menu.dll",
+      "version": "5.3.0",
+      "source": "e7d1d645a9fb089bc8684bada1eaec671586d3ba4ab39023129d7a2dfe0160c1",
+      "changes": "- Переключатели других модулей, например AFMF, Chill и Anti-Lag из модуля «AMD».",
+      "api": 4,
+      "sha256": "9e8068fb0232298140646eedf764b96bc718b8d10ef514f39341b1f7d8f80b8f",
+      "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Menu/5.3.0/Menu.dll",
       "page": "https://github.com/220242/blaze-buttons/blob/main/src/Modules/Menu/CHANGELOG.md"
     },
     {
