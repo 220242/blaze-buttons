@@ -80,6 +80,7 @@ namespace BlazeButtons
         public bool Gone;         // файл удалён, но модуль работает до перезапуска
         public bool Running, Changed;   // Changed: разрешали другой файл
         public byte[] Bytes;
+        public string Works;      // сумма файла, из которого запущен модуль: на диске может лежать уже новый
         public Module Module;
         public ModuleHost Host;
     }
@@ -87,7 +88,7 @@ namespace BlazeButtons
     class ModuleLoader
     {
         // Порядок запуска и страниц своих модулей: «Игра» пользуется «Мощностью», «Меню» обоими.
-        static readonly string[] Order = { "Buttons", "Macros", "Bench", "Power", "Game", "Menu", "Modes" };
+        static readonly string[] Order = { "Buttons", "Macros", "Bench", "Power", "Game", "Amd", "Menu", "Modes" };
         public readonly List<ModuleFile> Files = new List<ModuleFile>();
         readonly List<ModuleChoice> choices;
         readonly string folder;
@@ -195,8 +196,8 @@ namespace BlazeButtons
         public string Can(CatalogItem i)
         {
             if (Taken(i.file) && !i.Official) return "Встроен";
-            if (i.api > ModuleHost.Version) return "Не подходит";
             ModuleFile f = Files.Find(delegate(ModuleFile x) { return Same(x.File, i.file); });
+            if (i.api > ModuleHost.Version) return f == null || f.Gone ? "Не подходит" : "Установлен";   // прежнюю версию всё ещё можно удалить
             if (f == null || f.Gone) return "Установить";
             if (Same(f.Hash, i.sha256)) return "Установлен";
             if (i.Official && !f.Own) return "Обновить";   // на месте своего модуля лежит чужой файл
@@ -282,7 +283,7 @@ namespace BlazeButtons
                     string id = m.Id ?? "";
                     if (!System.Text.RegularExpressions.Regex.IsMatch(id, "^[A-Za-z0-9_-]{1,40}$")) throw new UserException("Id модуля должен состоять из латинских букв и цифр");
                     if (!ids.Add(id)) throw new UserException("модуль с Id «" + id + "» уже запущен");
-                    f.Module = m;
+                    f.Module = m; f.Works = f.Hash;
                     f.Host = host(f);
                     m.Start(f.Host);
                     f.Running = true;
@@ -374,7 +375,7 @@ namespace BlazeButtons
         readonly string folder;
         public ModuleHost(MainForm f, ModuleFile m, string home) { form = f; file = m; folder = Path.Combine(Path.Combine(home, "data"), m.Module.Id.ToLowerInvariant()); }
 
-        public const int Version = 3;   // 2: IInput, пометка устройства; 3: Glyph.Menu
+        public const int Version = 4;   // 2: IInput, пометка устройства; 3: Glyph.Menu; 4: Apart, AddQuick, Glyph.Card
         public int Api { get { return Version; } }
         public string Home { get { return form.Home; } }
         public string Folder { get { Directory.CreateDirectory(folder); return folder; } }
@@ -417,7 +418,50 @@ namespace BlazeButtons
         public IGameWatch Game { get { return form.Watch; } }
         public void RestartAsAdmin(Page open) { form.Restart(true, open.Title); }
         public void Share(object service) { form.Services.Add(service); }
+        public IList<string> RunApart(params string[] args) { return OtherProcess.Run(file, args); }
+        public void AddQuick(QuickItem item) { form.Quick.Add(item); }
+        public IList<QuickItem> Quick { get { return form.Quick.AsReadOnly(); } }
         public T Find<T>() where T : class { foreach (object o in form.Services) { T t = o as T; if (t != null) return t; } return null; }
+    }
+
+    // Часть модуля в отдельном процессе: BlazeButtons.exe --apart <файл модуля> <SHA-256> <аргументы>.
+    static class OtherProcess
+    {
+        public const string Key = "--apart";
+        const int Longest = 15000;
+
+        public static IList<string> Run(ModuleFile f, string[] args)
+        {
+            if (Environment.OSVersion.Platform != PlatformID.Win32NT) throw new UserException("нужна Windows");
+            foreach (string a in args) if (!System.Text.RegularExpressions.Regex.IsMatch(a, "^[^\\s\"\\\\]+$")) throw new ArgumentException("Аргументы без пробелов и кавычек: " + a);
+            List<string> lines = new List<string>();
+            ProcessStartInfo i = new ProcessStartInfo(Application.ExecutablePath, Key + " " + f.File + " " + f.Works + " " + string.Join(" ", args));
+            i.UseShellExecute = false; i.CreateNoWindow = true; i.RedirectStandardOutput = true; i.StandardOutputEncoding = Encoding.UTF8;
+            using (Process p = Process.Start(i))
+            {
+                p.OutputDataReceived += delegate(object o, DataReceivedEventArgs e) { if (!string.IsNullOrEmpty(e.Data)) lock (lines) lines.Add(e.Data); };
+                p.BeginOutputReadLine();
+                if (!p.WaitForExit(Longest)) { try { p.Kill(); } catch (InvalidOperationException) { } throw new UserException("нет ответа за " + Longest / 1000 + " секунд"); }
+                p.WaitForExit();
+                if (p.ExitCode == Changed) throw new UserException("файл модуля изменился, перезапустите программу");
+                if (p.ExitCode != 0) throw new UserException("отдельный процесс остановился с ошибкой " + p.ExitCode.ToString("X"));
+            }
+            return lines;
+        }
+
+        const int Changed = 3;
+
+        // Другая сторона. Запускаем только тот самый файл, который уже работает в программе.
+        public static int Work(string home, string[] args, TextWriter w)
+        {
+            string path = Path.Combine(Path.Combine(home, "modules"), Path.GetFileName(args[1]));
+            byte[] b = File.Exists(path) ? File.ReadAllBytes(path) : new byte[0];
+            if (ModuleLoader.HashOf(b) != args[2]) return Changed;
+            string[] rest = new string[args.Length - 3];
+            Array.Copy(args, 3, rest, 0, rest.Length);
+            ModuleLoader.Create(b).Apart(w, rest);
+            return 0;
+        }
     }
 
     class ModulesView : ScrollView

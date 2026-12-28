@@ -1,16 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Reflection;
-using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Игра")]
-[assembly: AssemblyDescription("Автомощность под заданный FPS, ограничение FPS и генерация кадров драйвера AMD")]
+[assembly: AssemblyDescription("Автомощность: держит заданный FPS наименьшими ваттами")]
 [assembly: AssemblyCompany("Blaze Buttons")]
-[assembly: AssemblyVersion("5.1.0.0")]
-[assembly: AssemblyFileVersion("5.1.0.0")]
+[assembly: AssemblyVersion("5.2.0.0")]
+[assembly: AssemblyFileVersion("5.2.0.0")]
 
 namespace BlazeButtons.Play
 {
@@ -19,28 +17,18 @@ namespace BlazeButtons.Play
     public class GameModule : Module
     {
         AutoPilot pilot;
-        GamePage page;
-        bool open;
         public override string Id { get { return "game"; } }
 
         public override void Start(IHost host)
         {
             pilot = new AutoPilot(host);
-            string exe = Application.ExecutablePath;
-            page = new GamePage(pilot, delegate(string a) { return Adlx.Run(exe, a); });
-            host.AddPage(Glyph.Game, page);
+            host.AddPage(Glyph.Game, new GamePage(pilot));
             if (!pilot.Possible) return;
             host.Share(pilot);
             host.AddAction("auto", "Автомощность: вкл или выкл", delegate { pilot.On = !pilot.On; });
         }
 
-        public override void Tick()
-        {
-            pilot.Tick();
-            if (page.Open && !open) page.Read();
-            open = page.Open;
-            if (page.IsHandleCreated) page.Tick();
-        }
+        public override void Tick() { pilot.Tick(); }
     }
 
     // Автомощность: связывает счётчик кадров и модуль «Мощность».
@@ -149,40 +137,27 @@ namespace BlazeButtons.Play
         }
     }
 
-    // «Игра»: автомощность и функции драйвера AMD.
     class GamePage : Page
     {
         readonly AutoPilot monitor;
-        readonly Func<string, AmdState> amd;
-        readonly Card powerCard = new Card(), amdCard = new Card();
-        readonly Caption amdTitle = new Caption("Драйвер AMD", 18, true, Ui.Text, false),
-            amdHint = new Caption("Действует во всех играх, как в программе AMD. Уже запущенную игру иногда нужно перезапустить.", 14, false, Ui.Dim, false);
-        readonly Switch auto = new Switch("Автомощность", "держать заданный FPS наименьшими ваттами: тише, холоднее, дольше от батареи"),
-            limit = new Switch("Ограничить FPS", "с тем же числом, что и цель, автомощность работает ровнее"),
-            frames = new Switch("Генерация кадров AFMF 2", "картинка плавнее, отклик не быстрее; лучше от 60 FPS");
-        readonly Slider target, fps;
-        bool filling, busy;
-        DateTime applyAt = DateTime.MaxValue;
-        string args = "";
+        readonly Card card = new Card();
+        readonly Switch auto = new Switch("Автомощность", "держать заданный FPS наименьшими ваттами: тише, холоднее, дольше от батареи");
+        readonly Slider target;
+        readonly Caption hint = new Caption("Ограничение FPS с тем же числом помогает автомощности работать ровнее. Оно и генерация кадров теперь в модуле «AMD».", 15, false, Ui.Dim, true);
+        bool filling;
 
-        public GamePage(AutoPilot m, Func<string, AmdState> run) : base("Игра")
+        public GamePage(AutoPilot m) : base("Игра")
         {
-            monitor = m; amd = run;
+            monitor = m;
             target = new Slider("Цель", AutoPower.MinTarget, AutoPower.MaxTarget, m.Target, "FPS");
-            fps = new Slider("Предел", AutoPower.MinTarget, AutoPower.MaxTarget, 60, "FPS");
-            target.Color = Ui.Good; fps.Color = Ui.Cool;
+            target.Color = Ui.Good;
             auto.Changed += delegate { if (!filling) monitor.On = auto.Checked; };
             target.Changed += delegate { if (!filling) monitor.Target = target.Value; };
-            limit.Changed += delegate { if (!filling) Send("limit=" + (limit.Checked ? fps.Value : 0), 0); };
-            fps.Changed += delegate { if (!filling && limit.Checked) Send("limit=" + fps.Value, 700); };   // пишем, когда ползунок остановился
-            frames.Changed += delegate { if (!filling) Send("frames=" + (frames.Checked ? 1 : 0), 0); };
-            powerCard.Controls.AddRange(new Control[] { auto, target });
-            amdCard.Controls.AddRange(new Control[] { amdTitle, amdHint, limit, fps, frames });
-            Controls.AddRange(new Control[] { powerCard, amdCard });
+            card.Controls.AddRange(new Control[] { auto, target, hint });
+            Controls.Add(card);
             monitor.Changed += Refill;
             auto.Enabled = target.Enabled = m.Possible;
             Refill();
-            limit.Enabled = fps.Enabled = frames.Enabled = false;
         }
 
         void Refill()
@@ -195,58 +170,9 @@ namespace BlazeButtons.Play
 
         protected override void Arrange(int width, int height)
         {
-            int m = Ui.Px(24), y = Ui.Px(Top0), w = width - 2 * m, h = Ui.Px(64);
-            Put(powerCard, 0, y, width, 2 * h + Ui.Px(20));
-            Put(auto, m, Ui.Px(10), w, h); Put(target, m, Ui.Px(10) + h, w, h);
-            y += powerCard.Height + Ui.Px(Gap);
-            Put(amdCard, 0, y, width, 3 * h + Ui.Px(84));
-            Put(amdTitle, m, Ui.Px(14), w, Ui.Px(26)); Put(amdHint, m, Ui.Px(42), w, Ui.Px(22));
-            Put(limit, m, Ui.Px(72), w, h); Put(fps, m, Ui.Px(72) + h, w, h); Put(frames, m, Ui.Px(72) + 2 * h, w, h);
-        }
-
-        public void Read() { Send("", 0); }
-
-        // Команды разного вида складываем вместе, одинаковые заменяем последней.
-        void Send(string a, int wait)
-        {
-            if (a != "")
-            {
-                List<string> keep = new List<string>();
-                foreach (string s in args.Split(' ')) if (s != "" && s.Split('=')[0] != a.Split('=')[0]) keep.Add(s);
-                keep.Add(a);
-                args = string.Join(" ", keep.ToArray());
-            }
-            applyAt = DateTime.UtcNow.AddMilliseconds(wait);
-        }
-
-        public void Tick()
-        {
-            if (busy || DateTime.UtcNow < applyAt) return;
-            applyAt = DateTime.MaxValue; busy = true;
-            string a = args;
-            args = "";
-            ThreadPool.QueueUserWorkItem(delegate
-            {
-                AmdState s = amd(a);
-                try { BeginInvoke((MethodInvoker)delegate { Show(s, a); }); }
-                catch (InvalidOperationException) { }   // окно закрывается
-            });
-        }
-
-        void Show(AmdState s, string asked)
-        {
-            busy = false;
-            bool again = args != "";   // пока ждали ответа, человек уже изменил что-то ещё
-            limit.Enabled = fps.Enabled = s.LimitOk; frames.Enabled = s.FramesOk;
-            if (!again)
-            {
-                filling = true;
-                limit.Checked = s.LimitOn; frames.Checked = s.FramesOn;
-                if (s.Fps > 0) fps.Value = s.Fps;
-                filling = false;
-            }
-            if (s.Problem != "") Say("AMD: " + s.Problem + ".", Ui.Warn);
-            else if (asked != "") Say("Драйвер AMD: ограничение FPS " + (s.LimitOn ? s.Fps.ToString() : "выключено") + ", генерация кадров " + (s.FramesOn ? "включена" : "выключена") + ".");
+            int m = Ui.Px(24), w = width - 2 * m, h = Ui.Px(64);
+            Put(card, 0, Ui.Px(Top0), width, 2 * h + Ui.Px(76));
+            Put(auto, m, Ui.Px(10), w, h); Put(target, m, Ui.Px(10) + h, w, h); Put(hint, m, Ui.Px(18) + 2 * h, w, Ui.Px(46));
         }
     }
 }

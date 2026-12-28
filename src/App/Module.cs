@@ -3,6 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
 using System.Windows.Forms;
 
 namespace BlazeButtons
@@ -15,6 +16,8 @@ namespace BlazeButtons
         public abstract void Start(IHost host);
         public virtual void Tick() { }            // пять раз в секунду
         public virtual void Stop() { }            // программа закрывается
+        // Работа в отдельном процессе, см. IHost.RunApart. Start в нём не вызывается, окон и настроек нет.
+        public virtual void Apart(TextWriter output, string[] args) { }
     }
 
     public interface IHost
@@ -56,6 +59,12 @@ namespace BlazeButtons
         void RestartAsAdmin(Page open);                          // и открыть эту страницу
         void Share(object service);                              // отдать объект другим модулям
         T Find<T>() where T : class;                             // объект другого модуля или null
+
+        // Запускает Apart этого же модуля в отдельном процессе, ждёт до 15 секунд и возвращает его строки. Для чужих библиотек,
+        // сбой которых иначе закрыл бы программу. Вызывать не из потока окна. Аргументы без пробелов и кавычек.
+        IList<string> RunApart(params string[] args);
+        void AddQuick(QuickItem item);                           // переключатель в быстром меню
+        IList<QuickItem> Quick { get; }                          // переключатели всех модулей, для модуля меню
     }
 
     // Действие, которое можно назначить кнопке.
@@ -64,6 +73,16 @@ namespace BlazeButtons
         public string Title, Sub = "", Type, Value;
         public ActionItem(string title, string type, string value) { Title = title; Type = type; Value = value; }
         internal bool Is(ButtonAction a) { return Type == a.Type && Value == (a.Value ?? ""); }
+    }
+
+    // Переключатель, который модуль отдаёт быстрому меню. Название короткое: в ряд помещаются пять.
+    public class QuickItem
+    {
+        public string Title;
+        public Func<bool> On = delegate { return false; }, Can = delegate { return true; };
+        public Action Toggle = delegate { }, Opened = delegate { };   // Opened: меню открыли, пора обновить сведения
+        public event Action Changed = delegate { };
+        public void Fresh() { Changed(); }                            // состояние изменилось, меню пора перерисовать
     }
 
     // Набор действий одного вида: например, все макросы.

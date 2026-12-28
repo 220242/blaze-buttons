@@ -10,10 +10,10 @@ using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Быстрое меню")]
-[assembly: AssemblyDescription("Окно поверх игры: пресеты мощности, яркость, громкость, частота экрана")]
+[assembly: AssemblyDescription("Окно поверх игры: пресеты мощности, яркость, громкость, частота экрана, переключатели модулей")]
 [assembly: AssemblyCompany("Blaze Buttons")]
-[assembly: AssemblyVersion("5.2.0.0")]
-[assembly: AssemblyFileVersion("5.2.0.0")]
+[assembly: AssemblyVersion("5.3.0.0")]
+[assembly: AssemblyFileVersion("5.3.0.0")]
 
 namespace BlazeButtons.Menu
 {
@@ -164,7 +164,7 @@ namespace BlazeButtons.Menu
     class QuickMenu : Form
     {
         [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int height, uint flags);
-        const int IdleSeconds = 25;
+        const int IdleSeconds = 25, Row = 5;
         internal static Func<int> ReadBrightness = Hardware.Brightness, ReadLoudness = Hardware.Loudness, ReadRate = Hardware.Rate;   // заменяются при проверке без Windows
         internal static Func<List<int>> ReadRates = Hardware.Rates;
         readonly IHost host;
@@ -172,6 +172,8 @@ namespace BlazeButtons.Menu
         readonly IPower power;        // null: модуль выключен
         readonly IAutoPower pilot;
         readonly List<PresetTile> tiles = new List<PresetTile>();
+        readonly List<Chip> chips = new List<Chip>();       // переключатели других модулей
+        readonly List<QuickItem> items = new List<QuickItem>();
         readonly Card back = new Card();
         readonly Caption title = new Caption("Быстрое меню", 22, true, Ui.Text, false);
         readonly Btn close, rate;
@@ -221,6 +223,7 @@ namespace BlazeButtons.Menu
         {
             if (Visible) { Hide(); return; }
             Fill();
+            if (settings.Extra) foreach (QuickItem q in items) q.Opened();
             touched = DateTime.UtcNow; cursor = Cursor.Position;
             Show();
             host.Log("открыто");
@@ -281,7 +284,28 @@ namespace BlazeButtons.Menu
                 }
             }
             for (int i = 0; i < tiles.Count; i++) { tiles[i].Preset = list[i]; tiles[i].Active = i == power.Active; tiles[i].Invalidate(); }
+            Extras();
             Arrange();
+        }
+
+        // Модули могли запуститься позже меню, поэтому список смотрим при каждом открытии.
+        void Extras()
+        {
+            IList<QuickItem> all = settings.Extra ? host.Quick : new List<QuickItem>();
+            for (int i = items.Count; i < all.Count; i++)
+            {
+                QuickItem q = all[i];
+                Chip c = new Chip(q.Title, delegate { q.Toggle(); });
+                q.Changed += Marks;
+                items.Add(q); chips.Add(c); back.Controls.Add(c);
+            }
+            Marks();
+        }
+
+        void Marks()
+        {
+            if (IsDisposed) return;
+            for (int i = 0; i < chips.Count; i++) { chips[i].Visible = settings.Extra; chips[i].Enabled = items[i].Can(); chips[i].On = items[i].On(); chips[i].Invalidate(); }
         }
 
         void Arrange()
@@ -303,6 +327,13 @@ namespace BlazeButtons.Menu
                 int h = Ui.Px(58);
                 c.SetBounds(m, y, iw, h);
                 y += h;
+            }
+            if (settings.Extra && chips.Count > 0)
+            {
+                int per = Math.Min(Row, chips.Count), ch = Ui.Px(48);
+                y += Ui.Px(8);
+                for (int i = 0; i < chips.Count; i++) chips[i].SetBounds(m + i % per * (iw + gap) / per, y + i / per * (ch + gap), (iw + gap) / per - gap, ch);
+                y += (chips.Count + per - 1) / per * (ch + gap) - gap;
             }
             y += Ui.Px(14);
             Rectangle a = Screen.PrimaryScreen.Bounds;

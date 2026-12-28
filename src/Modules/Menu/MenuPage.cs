@@ -14,8 +14,9 @@ namespace BlazeButtons.Menu
         public bool Bright { get; set; }
         public bool Loud { get; set; }
         public bool Rate { get; set; }
+        public bool Extra { get; set; }    // переключатели других модулей
         public bool Left { get; set; }     // у левого края экрана
-        public MenuSettings() { Presets = Auto = Overlay = Bright = Loud = Rate = true; }
+        public MenuSettings() { Presets = Auto = Overlay = Bright = Loud = Rate = Extra = true; }
     }
 
     class MenuPage : Page
@@ -52,6 +53,7 @@ namespace BlazeButtons.Menu
             Part("Яркость", "", s.Bright, true, delegate(bool on) { s.Bright = on; Keep(s); });
             Part("Громкость", "", s.Loud, true, delegate(bool on) { s.Loud = on; Keep(s); });
             Part("Частота экрана", "", s.Rate, true, delegate(bool on) { s.Rate = on; Keep(s); });
+            Part("Переключатели модулей", "например, AFMF и Chill из модуля «AMD»", s.Extra, true, delegate(bool on) { s.Extra = on; Keep(s); });
             Controls.Add(how); Controls.Add(what);
             host.ButtonsChanged += Fresh;
             Fresh();
@@ -100,13 +102,13 @@ namespace BlazeButtons.Menu
 
         protected override void Arrange(int width, int height)
         {
-            int y = Ui.Px(Top0), gap = Ui.Px(Gap), w = (width - gap) / 2, m = Ui.Px(24), i = w - 2 * m, h = Ui.Px(474);
+            int y = Ui.Px(Top0), gap = Ui.Px(Gap), w = (width - gap) / 2, m = Ui.Px(24), i = w - 2 * m, h = Ui.Px(486);
             Put(how, 0, y, w, h); Put(what, w + gap, y, width - w - gap, h);
             Put(howTitle, m, Ui.Px(20), i, Ui.Px(26)); Put(about, m, Ui.Px(54), i, Ui.Px(88));
             Put(button, m, Ui.Px(154), i, Ui.Px(52)); Put(hint, m, Ui.Px(214), i, Ui.Px(48));
             Put(side, m, Ui.Px(274), i, Ui.Px(52)); Put(open, m, Ui.Px(394), i, Ui.Px(56));
             Put(whatTitle, m, Ui.Px(20), i, Ui.Px(26));
-            for (int n = 0; n < parts.Count; n++) Put(parts[n], m, Ui.Px(54 + 66 * n), i, Ui.Px(62));
+            for (int n = 0; n < parts.Count; n++) Put(parts[n], m, Ui.Px(50 + 61 * n), i, Ui.Px(60));
         }
     }
 }

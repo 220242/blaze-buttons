@@ -36,6 +36,7 @@ namespace BlazeButtons
         readonly long boot;
         readonly bool admin;
         readonly string home;
+        public readonly List<QuickItem> Quick = new List<QuickItem>();   // переключатели модулей для быстрого меню
         public readonly List<object> Services = new List<object>();   // чем модули делятся друг с другом
         readonly bool live;
         int page = -1;
@@ -618,21 +619,23 @@ namespace BlazeButtons
     static class Program
     {
         [STAThread]
-        static void Main(string[] args)
+        static int Main(string[] args)
         {
             bool windows = Environment.OSVersion.Platform == PlatformID.Win32NT;
             if (Array.IndexOf(args, "--adlx") >= 0)
             {
                 using (StreamWriter w = new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false))) { w.AutoFlush = true; Adlx.Work(w, args); }
-                return;
+                return 0;
             }
             string dir = AppDomain.CurrentDomain.BaseDirectory;
+            if (args.Length >= 3 && args[0] == OtherProcess.Key)
+                using (StreamWriter w = new StreamWriter(Console.OpenStandardOutput(), new System.Text.UTF8Encoding(false))) { w.AutoFlush = true; return OtherProcess.Work(dir, args, w); }
             bool first;
             using (Mutex one = new Mutex(false, "Local\\BlazeButtons"))
             {
                 try { first = one.WaitOne(Array.IndexOf(args, "--wait") >= 0 ? 5000 : 0); }
                 catch (AbandonedMutexException) { first = true; }
-                if (!first) { MessageBox.Show("Blaze Buttons уже работает. Значок находится рядом с часами.", "Blaze Buttons"); return; }
+                if (!first) { MessageBox.Show("Blaze Buttons уже работает. Значок находится рядом с часами.", "Blaze Buttons"); return 0; }
                 if (windows) Native.SetProcessDPIAware();
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
@@ -649,7 +652,7 @@ namespace BlazeButtons
                         using (Process.Start(Application.ExecutablePath, "--wait" + (Array.IndexOf(args, "--tray") >= 0 ? " --tray" : ""))) { }
                         Log.Stop();
                         one.ReleaseMutex();
-                        return;
+                        return 0;
                     }
                     catch (Exception e) { Log.Write("ОШИБКА", "Обновление: " + e); }   // работаем на прежней версии
                 int check = Array.IndexOf(args, "--check"), open = Array.IndexOf(args, "--page");
@@ -661,6 +664,7 @@ namespace BlazeButtons
                 Log.Stop();
                 one.ReleaseMutex();
             }
+            return 0;
         }
     }
 }

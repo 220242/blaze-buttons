@@ -6,6 +6,7 @@ using System.IO;
 using System.Windows.Forms;
 using BlazeButtons.Benchmark;
 using BlazeButtons.Macros;
+using BlazeButtons.Amd;
 using BlazeButtons.Play;
 using BlazeButtons.Tuning;
 
@@ -36,8 +37,8 @@ namespace BlazeButtons
             // Свои модули узнаются по вшитым контрольным суммам, чужие выключены, пока их не разрешат.
             List<ModuleChoice> choices = new List<ModuleChoice>();
             ModuleLoader l = new ModuleLoader(mods, choices);
-            Check(l.Files.Count == 9 && l.Files.FindAll(delegate(ModuleFile f) { return f.Own && f.Want; }).Count == 7, "свои модули включены: " + l.Files.Count);
-            Check(l.Files[0].File == "Buttons.dll" && l.Files[3].File == "Power.dll" && l.Files[6].File == "Modes.dll", "порядок модулей");
+            Check(l.Files.Count == 10 && l.Files.FindAll(delegate(ModuleFile f) { return f.Own && f.Want; }).Count == 8, "свои модули включены: " + l.Files.Count);
+            Check(l.Files[0].File == "Buttons.dll" && l.Files[3].File == "Power.dll" && l.Files[5].File == "Amd.dll" && l.Files[7].File == "Modes.dll", "порядок модулей");
             Check(Named(l, "Macros.dll").Name == "Макросы" && Named(l, "Macros.dll").Version == "5.2.0" && Named(l, "Macros.dll").Author == "Blaze Buttons", "сведения о модуле: " + Named(l, "Macros.dll").Name);
             // Предупреждение об античитах видно без запуска модуля.
             Check(AntiCheat.Of(Named(l, "Macros.dll").About).Contains("заблокировать") && AntiCheat.Of(Named(l, "Power.dll").About).Contains("PawnIO") && AntiCheat.Of(Named(l, "Bench.dll").About) == "", "предупреждения об античитах у модулей");
@@ -93,7 +94,7 @@ namespace BlazeButtons
             Application.ThreadException += delegate(object o, System.Threading.ThreadExceptionEventArgs e) { Check(false, "ошибка в окне: " + e.Exception); };
             MainForm form = new MainForm(home, false, false, false);
             form.Show(); Application.DoEvents();
-            Check(form.Titles == "Оверлей|Устройство|Настройки|Модули|Кнопки|Макросы|Замеры|Мощность|Игра|Меню|Режимы", "страницы: " + form.Titles);
+            Check(form.Titles == "Оверлей|Устройство|Настройки|Модули|Кнопки|Макросы|Замеры|Мощность|Игра|AMD|Меню|Режимы", "страницы: " + form.Titles);
             Check(form.Failed.IndexOf("Junk.dll") >= 0 && form.Failed.IndexOf("Broken") < 0 && form.Failed.IndexOf("Macros") < 0 && form.Failed.Split('|').Length == 1, "сбоит только испорченный файл: " + form.Failed);
             foreach (string type in new string[] { "monitor", "bench", "preset", "auto", "menu", "broken" }) Check(ActionBook.Program().Exists(delegate(ActionItem i) { return i.Type == type; }), "действие " + type);
             Check(ActionBook.Name("preset", "") == "Следующий пресет мощности" && ActionBook.Name("macro", js.Serialize(0)) == "Уже удалено" && ActionBook.Name("нет", "") == "Нужен выключенный модуль", "названия действий");
@@ -108,13 +109,14 @@ namespace BlazeButtons
             BlazeButtons.Menu.QuickMenu.ReadRate = delegate { return 60; }; BlazeButtons.Menu.QuickMenu.ReadRates = delegate { return new List<int> { 60, 120 }; };
             foreach (bool on in new bool[] { true, false })
             {
-                ms.Presets = ms.Auto = ms.Overlay = ms.Bright = ms.Rate = on;
+                ms.Presets = ms.Auto = ms.Overlay = ms.Bright = ms.Rate = ms.Extra = on;
                 BlazeButtons.Menu.QuickMenu qm = new BlazeButtons.Menu.QuickMenu(new ModuleHost(form, new ModuleFile { File = "Menu.dll", Module = new BlazeButtons.Menu.MenuModule() }, home), ms);
                 qm.Toggle(); for (int i = 0; i < 20; i++) { Application.DoEvents(); System.Threading.Thread.Sleep(10); }
                 int shown = 0; foreach (Control k in qm.Controls[0].Controls) if (k.Visible) shown++;
                 Check(qm.Visible && (on ? shown > 6 : shown == 3), "состав меню: " + shown);   // без остального: заголовок, «Закрыть» и громкость
                 ms.Left = on; qm.Rebuild(); Check(qm.Visible && (qm.Left < 100) == on, "сторона экрана"); qm.Toggle(); Check(!qm.Visible, "меню закрыто"); qm.Dispose();
             }
+            AmdTests(form, home);
             int seen = 0; form.ButtonsChanged += delegate { seen++; };
             form.Assign(form.Buttons[0], "osk", "");
             Check(seen == 1 && Config.Load(config, out problem).Buttons[0].Action.Type == "osk" && Config.Load(config, out problem).Known == null, "назначение сохраняется");
@@ -122,6 +124,48 @@ namespace BlazeButtons
             form.Quit();
             Application.DoEvents();
             try { Directory.Delete(home, true); } catch (IOException) { }
+        }
+
+        // Драйвер заменён: проверяем разбор ответов, очередь команд и согласие.
+        static void AmdTests(MainForm form, string home)
+        {
+            State s = new State();
+            foreach (string l in new string[] { "=limit 1 0 60", "=chill 1 1 40 75", "=lag 1 0", "=frames 0 0", "=vari 1 1 2" }) s.Take(l);
+            Check(s["chill"].Ok && s["chill"].On && s["chill"][1] == 75 && s["chill"][2] == -1 && !s["frames"].Ok && !s["нет"].Ok && s["limit"][0] == 60 && s.Problem == "", "ответ драйвера");
+            s.Take("Драйвер не изменил Chill, код 3"); s.Take("ещё"); Check(s.Problem.EndsWith("код 3"), "первая ошибка драйвера");
+            Check(Driver.Wanted(null, true) == null && Driver.Wanted("!", true) == false && Driver.Wanted("!", false) == true && Driver.Wanted("1", true) == true && Driver.Wanted("0", true) == false, "включить, выключить, переключить");
+
+            List<string> sent = new List<string>();
+            string[] answer = { "=limit 1 0 60", "=frames 1 0", "=modes 1 0 0 2 1 0", "=chill 1 1 40 75", "=lag 1 0", "=sharp 1 0 80", "=vari 1 1 2" };
+            AmdModule.Run = delegate(IHost h, string[] a) { lock (sent) sent.Add(string.Join(" ", a)); return answer; };
+            AmdModule m = new AmdModule();
+            ModuleHost host = new ModuleHost(form, new ModuleFile { File = "Amd.dll", Module = m }, home);
+            int before = host.Quick.Count;
+            ActionBook.Kinds.RemoveAll(delegate(ActionKind k) { return k.Type == "amd"; });
+            m.Start(host);
+            Action wait = delegate { for (int i = 0; i < 15; i++) { m.Tick(); Application.DoEvents(); System.Threading.Thread.Sleep(10); } };
+            Check(ActionBook.Name("amd", "chill").Contains("Chill"), "действие для кнопки");
+            QuickItem lag = null, chill = null;
+            for (int i = before; i < host.Quick.Count; i++) if (host.Quick[i].Title == "Anti-Lag") lag = host.Quick[i]; else if (host.Quick[i].Title == "Chill") chill = host.Quick[i];
+            Check(host.Quick.Count == before + 5 && !chill.Can(), "переключатели для быстрого меню");
+            host.Quick[before].Opened(); wait();
+            Check(sent.Count == 1 && sent[0] == "" && chill.Can() && chill.On() && !lag.On(), "открытие меню только читает");
+            lag.Toggle(); wait(); Check(sent.Count == 1, "Anti-Lag без согласия не включается");
+            chill.Toggle(); wait(); Check(sent.Count == 2 && sent[1] == "chill=!", "Chill переключается: " + sent[sent.Count - 1]);
+            DriverLink link = new DriverLink(host); link.Settings.Warned = true;
+            link.Send("chillmin=40", 0); link.Send("chillmin=45", 0); link.Send("chill=1", 0);
+            for (int i = 0; i < 15; i++) { link.Tick(); Application.DoEvents(); System.Threading.Thread.Sleep(10); }
+            Check(sent.Count == 3 && sent[2] == "chillmin=45 chill=1", "последнее значение ползунка: " + sent[sent.Count - 1]);
+            Check(link.Text("chill") == "Chill: 40–75 FPS" && link.Text("lag") == "Anti-Lag: выключено", "состояние словами: " + link.Text("chill"));
+            AmdModule.Run = delegate { throw new UserException("нет ответа"); };
+            link.Send("", 0); for (int i = 0; i < 15; i++) { link.Tick(); Application.DoEvents(); System.Threading.Thread.Sleep(10); }
+            Check(link.State.Problem == "нет ответа" && !link.State["chill"].Ok, "сбой драйвера виден");
+
+            // Отдельный процесс запускает только тот же самый файл.
+            string app = AppDomain.CurrentDomain.BaseDirectory, sum = ModuleLoader.HashOf(File.ReadAllBytes(Path.Combine(app, "modules/Amd.dll")));
+            StringWriter w = new StringWriter();
+            Check(OtherProcess.Work(app, new string[] { "--apart", "Amd.dll", sum }, w) == 0 && w.ToString().Trim() != "", "модуль отвечает из отдельного процесса");
+            Check(OtherProcess.Work(app, new string[] { "--apart", "Amd.dll", sum.Replace(sum[0], sum[0] == '0' ? '1' : '0') }, w) != 0 && OtherProcess.Work(app, new string[] { "--apart", "../Amd.dll", "x" }, w) != 0, "изменённый файл не запускается");
         }
     }
 }
