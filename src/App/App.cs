@@ -11,8 +11,8 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Blaze Buttons")]
-[assembly: AssemblyVersion("5.5.1.0")]
-[assembly: AssemblyFileVersion("5.5.1.0")]
+[assembly: AssemblyVersion("5.5.2.0")]
+[assembly: AssemblyFileVersion("5.5.2.0")]
 
 namespace BlazeButtons
 {
@@ -179,6 +179,9 @@ namespace BlazeButtons
             Log.Line += OnLogLine;
             // Окно уже собрано: модули добавляют свои страницы, действия и показатели.
             Services.Add(console); Services.Add(hub);
+            // Окно принадлежит потоку, который первым спросил Handle. Модуль может обратиться сюда из фонового потока
+            // ещё до показа окна, и тогда оно перестало бы отвечать. Поэтому создаём его здесь.
+            IntPtr mine = Handle;
             loader.Start(delegate(ModuleFile f) { return new ModuleHost(this, f, dir); });
             foreach (object o in Services) if (o is IPower) monitor.Power = (IPower)o;
             modules.Fresh();
@@ -219,7 +222,6 @@ namespace BlazeButtons
 
         public void Later(Action what)
         {
-            if (!IsHandleCreated) { IntPtr h = Handle; }   // модуль может обратиться раньше, чем окно показали
             try { BeginInvoke(what); }
             catch (InvalidOperationException) { }   // окно закрывается
         }
