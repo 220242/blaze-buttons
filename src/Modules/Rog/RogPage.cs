@@ -126,16 +126,7 @@ namespace BlazeButtons.Rog
                 if (t.TrimStart('#').Length == 6 && int.TryParse(t.TrimStart('#'), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out v)) Recolor(v);
                 else Say("Нужны шесть знаков: 0–9 и A–F", Ui.Warn);
             };
-            foreach (ButtonBinding each in m.Keys)
-            {
-                ButtonBinding b = each;
-                Choice c = new Choice();
-                c.Click += delegate { ButtonSetup how = new ButtonSetup(); how.Note = "Armoury Crate может ответить на эту кнопку тоже."; m.Input.Choose(b, how); };
-                rows.Add(c); keys.Controls.Add(c);
-            }
             m.Host.ButtonsChanged += Fill;
-            keysNote.Text = m.Input == null ? "Кнопками управляет другой модуль. Чтобы настроить их здесь, выключите его на странице «Модули»."
-                : "Коснитесь строки, чтобы сменить действие. Если кнопка не срабатывает, откройте её и запишите сигнал. Яркость подсветки на Fn + F2 и Fn + F3 работает сама.";
             power.Controls.AddRange(new Control[] { mains, battery, windows, boost, limitOn, full });
             fans.Controls.AddRange(new Control[] { fansOn, fansNote });
             light.Controls.AddRange(new Control[] { lightOn, effect, speed, palette, level, bar, asleep });
@@ -144,6 +135,24 @@ namespace BlazeButtons.Rog
             Controls.AddRange(new Control[] { tabs, power, fans, light, keys });
             m.Changed += Fill;
             Fill();
+        }
+
+        // Кнопки модуль берёт, только когда BIOS ответил, поэтому строки появляются позже страницы.
+        void FillKeys()
+        {
+            bool grown = rows.Count < m.Keys.Count;
+            while (rows.Count < m.Keys.Count)
+            {
+                ButtonBinding b = m.Keys[rows.Count];
+                Choice c = new Choice();
+                c.Click += delegate { ButtonSetup how = new ButtonSetup(); how.Note = "Armoury Crate может ответить на эту кнопку тоже."; m.Input.Choose(b, how); };
+                rows.Add(c); keys.Controls.Add(c);
+            }
+            for (int i = 0; i < rows.Count; i++) { rows[i].Text = m.Keys[i].Name + ": " + m.Host.ActionName(m.Keys[i].Action.Type, m.Keys[i].Action.Value); rows[i].Invalidate(); }
+            keysNote.Text = !m.Ready ? "Кнопки появятся, когда ответит BIOS ASUS."
+                : m.Input == null ? "Кнопками управляет другой модуль. Чтобы настроить их здесь, выключите его на странице «Модули»."
+                : "Коснитесь строки, чтобы сменить действие. Если кнопка не срабатывает, откройте её и запишите сигнал. Яркость подсветки на Fn + F2 и Fn + F3 работает сама.";
+            if (grown && Parent != null) Arrange(Width, Height);
         }
 
         Slider Line(Card card, string title, int lo, int hi, int v, Action<int> set, Color color)
@@ -196,7 +205,7 @@ namespace BlazeButtons.Rog
             effect.Text = "Эффект: " + LightSetup.EffectNames[Array.IndexOf(LightSetup.Effects, l.Effect)]; speed.Text = "Скорость: " + Speeds[l.Speed];
             effect.Enabled = level.Enabled = bar.Enabled = asleep.Enabled = l.Own; speed.Enabled = l.Own && l.Moving; palette.Enabled = l.Own && l.Colored;
             palette.Value = l.Color; level.Value = l.Level; bar.Checked = l.Bar; asleep.Checked = l.Asleep;
-            for (int i = 0; i < rows.Count; i++) { rows[i].Text = m.Keys[i].Name + ": " + m.Host.ActionName(m.Keys[i].Action.Type, m.Keys[i].Action.Value); rows[i].Invalidate(); }
+            FillKeys();
             foreach (Widget w in new Widget[] { boost, fansOn }) w.Invalidate();
             Chips(m.Temp < 0 ? "" : "Процессор " + m.Temp + "°C", m.CpuFan < 0 ? "" : "Обороты " + m.CpuFan * 100 + (m.GpuFan < 0 ? "" : " / " + m.GpuFan * 100));
             if (m.Problem != "") Say(m.Problem, Ui.Warn);

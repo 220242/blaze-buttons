@@ -161,6 +161,7 @@ namespace BlazeButtons
             FakeLaptop none = new FakeLaptop(); none.Missing = "драйвера нет"; pc = none;
             m = new RogModule(); Forget(); m.Start(new ModuleHost(form, new ModuleFile { File = "Rog.dll", Module = m }, home)); settle(); m.SetMode(1, false); pass(2);
             Check(!m.Ready && m.Problem.Contains("драйвера нет") && none.Take() == "", "без драйвера модуль молчит");
+            Check(m.Input == null && m.Keys.Count == 0, "без драйвера кнопки остаются другим модулям");
             RogModule.Make = make; RogModule.Now = clock; RogModule.Charge = charge; RogModule.Old = old; RogModule.Rivals = rivals; Charger.On = mains;
             form.Quit(); Application.DoEvents();
             try { Directory.Delete(home, true); } catch (IOException) { }

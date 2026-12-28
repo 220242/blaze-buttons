@@ -65,7 +65,6 @@ namespace BlazeButtons.Rog
             laptop = Make();
             plugged = Charger.On();
             last = Now();
-            ListenKeys();
             page = new RogPage(this, imported);
             host.AddPage(Glyph.Modes, page);
             AddActions();
@@ -86,7 +85,7 @@ namespace BlazeButtons.Rog
                 Problem = why != "" ? "Не работает: " + why : mode ? "" : "BIOS этого ноутбука не знает команду режимов";
                 Ready = Problem == ""; HasLimit = Ready && limit; HasFans = Ready && fans; HasRange = Ready && range; HasTemp = Ready && temp;
                 Host.Log(Ready ? "BIOS отвечает: предел заряда " + limit + ", обороты " + fans + ", пределы оборотов " + range + ", температура " + temp : Problem);
-                if (Ready) Reapply(false);
+                if (Ready) { ListenKeys(); Reapply(false); }   // на чужом устройстве кнопки остаются другим модулям
                 Fresh();
             });
         }

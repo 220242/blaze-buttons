@@ -77,6 +77,7 @@ BIOS не принял	BIOS refused
 Цвет, например FF8000	Color, for example FF8000
 Нужны шесть знаков: 0–9 и A–F	Six characters are needed: 0–9 and A–F
 Armoury Crate может ответить на эту кнопку тоже.	Armoury Crate may also respond to this key.
+Кнопки появятся, когда ответит BIOS ASUS.	The keys will appear once the ASUS BIOS answers.
 Кнопками управляет другой модуль. Чтобы настроить их здесь, выключите его на странице «Модули».	Another module controls the keys. To set them up here, turn it off on the Modules page.
 Коснитесь строки, чтобы сменить действие. Если кнопка не срабатывает, откройте её и запишите сигнал. Яркость подсветки на Fn + F2 и Fn + F3 работает сама.	Tap a row to change the action. If a key does not work, open it and record its signal. Lighting brightness on Fn + F2 and Fn + F3 works by itself.
 Режим при подключении к сети	Mode when plugged in
