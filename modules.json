@@ -62,12 +62,12 @@
       "about": "Окно поверх игры: пресеты мощности, яркость, громкость, частота экрана",
       "author": "Blaze Buttons",
       "device": "",
-      "version": "5.1.0",
-      "source": "73e98133f49b6a24c789a7601894c0605f4d52fae06515c896568e3f55b985f2",
-      "changes": "- Меню поверх игры: пресеты, яркость, громкость, частота экрана.",
-      "api": 2,
-      "sha256": "a123311f6241974ebaa9a3671625779206bbb9f21941de9c9dfd597071f71c37",
-      "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Menu/5.1.0/Menu.dll",
+      "version": "5.2.0",
+      "source": "71b760183b701ea74570c3741b80a82a6d7f05e123a0014d02c385c4be01c7fd",
+      "changes": "- Своя страница «Меню»: открыть, назначить на кнопку, выбрать содержимое и сторону экрана.",
+      "api": 3,
+      "sha256": "9b3c4ed7387dacf2e9af2b4148728487cceeb240b6345793560a2c8b2a2b0aae",
+      "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Menu/5.2.0/Menu.dll",
       "page": "https://github.com/220242/blaze-buttons/blob/main/src/Modules/Menu/CHANGELOG.md"
     },
     {
