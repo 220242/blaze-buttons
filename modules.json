@@ -45,15 +45,15 @@
     {
       "file": "Macros.dll",
       "name": "Макросы",
-      "about": "Цепочки нажатий на одну кнопку, запись с клавиатуры, скрипты в духе UOPilot",
+      "about": "Цепочки нажатий на одну кнопку, запись с клавиатуры, скрипты в духе UOPilot. Античит: в сетевых играх макросы и скрипты часто запрещены, за них могут заблокировать аккаунт",
       "author": "Blaze Buttons",
       "device": "",
-      "version": "5.1.0",
-      "source": "4e05aa538adc2e98dd557416588a86dde72d32e727511d25c38d80db5a4a40df",
-      "changes": "- Макросы, запись с клавиатуры и скрипты.",
-      "api": 2,
-      "sha256": "ada7c0f1edc728af87c33230dbb197a7c6a159edd59b16306624321068556f7d",
-      "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Macros/5.1.0/Macros.dll",
+      "version": "5.2.0",
+      "source": "c7fd1cbd2db7eb504d3167c5e7b2eb91cae3c586f5a40e69a6c57378de55409e",
+      "changes": "- Предупреждение об античитах на странице, а перед первым макросом и первым скриптом согласие с ним. Без согласия макрос не запустится.",
+      "api": 3,
+      "sha256": "1ce896599f396a39fd104116c0bab057e8cc2a904477951bcc83627738855c5e",
+      "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Macros/5.2.0/Macros.dll",
       "page": "https://github.com/220242/blaze-buttons/blob/main/src/Modules/Macros/CHANGELOG.md"
     },
     {
@@ -87,15 +87,15 @@
     {
       "file": "Power.dll",
       "name": "Мощность",
-      "about": "Пресеты ватт, предел температуры и андервольт для Ryzen через драйвер PawnIO",
+      "about": "Пресеты ватт, предел температуры и андервольт для Ryzen через драйвер PawnIO. Античит: некоторые, например FACEIT, не запускали игру, пока в системе есть драйвер PawnIO",
       "author": "Blaze Buttons",
       "device": "Acer Nitro Blaze 7",
-      "version": "5.1.0",
-      "source": "ebcd3a95f8a52c4dd099e99ff3a608017baf3f53b30ad50205a022b83afdd75f",
-      "changes": "- Пресеты ватт, предел температуры и андервольт. Модуль помечен для Acer Nitro Blaze 7.",
-      "api": 2,
-      "sha256": "d8ade98e53be716f36e51361cc93126b0a6e67a689766119cc36581716d4f959",
-      "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Power/5.1.0/Power.dll",
+      "version": "5.2.0",
+      "source": "a73458cf7f79a093377a32964c60140c95f837aba00aaf0636402a351b04a953",
+      "changes": "- Предупреждение: драйвер PawnIO может не понравиться античиту.",
+      "api": 3,
+      "sha256": "daf994c2bf351adea6b48d622af78999194654344a5756b2030ba29236b467dc",
+      "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Power/5.2.0/Power.dll",
       "page": "https://github.com/220242/blaze-buttons/blob/main/src/Modules/Power/CHANGELOG.md"
     }
   ]
