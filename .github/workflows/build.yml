@@ -19,6 +19,7 @@ jobs:
       # Как при выпуске: программа с готовыми модулями. Иначе ошибка видна, только когда выпуск уже создан.
       - name: Build with published modules
         run: |
+          python3 modules.py publish published "$RUNNER_TEMP/ref/build/.NETFramework/v4.8"   # новые версии, пока только здесь
           MODULES="$PWD/published" sh build.sh "$RUNNER_TEMP/ready/BlazeButtons" "$RUNNER_TEMP/ref/build/.NETFramework/v4.8"
           cp -r docs README.md CHANGELOG.md THIRD-PARTY.md "$RUNNER_TEMP/ready/BlazeButtons/"
           cp LICENSE "$RUNNER_TEMP/ready/BlazeButtons/LICENSE.txt"
