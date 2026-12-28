@@ -13,7 +13,7 @@ mcs -langversion:5 -unsafe -platform:x64 -nostdlib -noconfig -lib:"$ref" -r:msco
     -r:"$out/BlazeButtons.exe" $libs -out:"$out/Tests.exe" tests/*Tests.cs
 MONO_PATH="$out/modules" LANG=C.UTF-8 xvfb-run -a mono "$out/Tests.exe"
 sed -n '/^```csharp$/,/^```$/p' docs/modules.md | sed '/^```/d' > "$out/Doc.cs"
-for example in "$out/Doc.cs" examples/Hello/Hello.cs; do
+for example in "$out/Doc.cs" examples/*/*.cs; do
     mcs -langversion:5 -platform:x64 -target:library -nostdlib -noconfig -lib:"$ref" -r:mscorlib.dll -r:System.dll -r:System.Windows.Forms.dll -r:System.Drawing.dll -r:"$out/BlazeButtons.exe" -out:"$out/$(basename "$example" .cs).dll" "$example"
 done
 echo "Примеры модулей собираются."

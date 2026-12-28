@@ -37,7 +37,7 @@ namespace BlazeButtons
         void AddActions(ActionKind kind);                        // набор действий, который меняется
         void AddMetric(string id, string title, string group, string unit, Func<string> value);   // показатель для оверлея
 
-        IList<ButtonBinding> Buttons { get; }                    // кнопки консоли
+        IList<ButtonBinding> Buttons { get; }                    // кнопки устройства; пусто, если модуля кнопок нет
         void Assign(ButtonBinding button, string type, string value);
         event Action ButtonsChanged;
         IList<ActionItem> Actions();                             // действия программы и модулей без сочетаний и ссылок
@@ -46,11 +46,11 @@ namespace BlazeButtons
         void Intercept(Func<ButtonBinding, bool> take);          // true: нажатие кнопки забрал модуль
 
         void CaptureKeys(Func<int, bool, long, bool> take);      // код, нажата ли, время в мс; true: клавишу забрал модуль. null: перестать
-        void ReleaseModifiers();                                 // дождаться, пока кнопка консоли отпустит свои Win и Ctrl
+        void ReleaseModifiers();                                 // дождаться, пока кнопка устройства отпустит свои Win и Ctrl
 
         void Note(string text, Color color);                     // надпись на пару секунд
         void Stick(string text, Color color);                    // надпись, пока её не уберут: text = null
-        void Status(string text, Color color);                   // вместо названия режима консоли
+        void Status(string text, Color color);                   // вместо названия режима
 
         IGameWatch Game { get; }
         void RestartAsAdmin(Page open);                          // и открыть эту страницу
@@ -103,7 +103,29 @@ namespace BlazeButtons
         void AddNote(Func<GameNote> note);                // вызывается при каждой отрисовке; null: сказать нечего
     }
 
-    // Режимы производительности консоли. Берётся через host.Find<IConsole>().
+    // Кнопки устройства. Берётся через host.Find<IInput>(). Сама программа не знает, какие кнопки есть у устройства:
+    // это описывает модуль, например src/Modules/Buttons для Acer Nitro Blaze 7. Пока никто не вызвал Start, программа ничего не слушает.
+    public interface IInput
+    {
+        IList<ButtonBinding> List { get; }                // кнопки, их сигналы и действия; список можно менять, потом вызвать Save
+        void Save();
+        // wmiClasses: какие классы событий WMI слушать, регулярное выражение, или null.
+        // changed(кнопка, нажата) приходит из разных потоков. Отпускание видно только у сигналов "hid".
+        void Start(string wmiClasses, Action<ButtonBinding, bool> changed);
+        void Run(ButtonBinding button);                   // выполнить назначенное действие
+        void Choose(ButtonBinding button, ButtonSetup setup);   // окно выбора действия и записи сигнала
+        event Action<string, byte[]> Report;              // каждый отчёт HID, в потоке окна
+        event Action<string, IDictionary<string, string>> Wmi;   // каждое событие WMI, в своём потоке
+    }
+
+    public class ButtonSetup
+    {
+        public bool Fixed;                                // сигнал записывать нельзя, например у сочетания двух кнопок
+        public string Note = "";                          // пояснение под названием кнопки
+        public Func<Trigger, Trigger> Complete;           // поправить записанный сигнал; null: оставить как есть
+    }
+
+    // Режимы производительности устройства. Берётся через host.Find<IConsole>().
     public interface IConsole
     {
         OverlaySettings Settings { get; }
@@ -113,6 +135,8 @@ namespace BlazeButtons
         event Action<bool> PadChanged;                    // true: стики в режиме мыши
         void Show(bool flash);                            // надпись с режимом
         void Save();
+        void SetMode(int code);                           // сообщает модуль кнопок: 0x11 тихий, 0x12 обычный, 0x13 быстрый
+        void SetPad(bool mouse);
     }
 
     public class PowerPreset

@@ -61,7 +61,7 @@ namespace BlazeButtons
         protected void Raise() { if (Environment.OSVersion.Platform == PlatformID.Win32NT) Native.KeepOnTop(Handle); }
     }
 
-    // Надпись программы: сообщение на пару секунд, иначе постоянная надпись модуля, иначе режим консоли.
+    // Надпись программы: сообщение на пару секунд, иначе постоянная надпись модуля, иначе режим устройства.
     class Overlay : Floating
     {
         static readonly Color[] Colors = { Ui.Cool, Ui.Good, Ui.Hot };

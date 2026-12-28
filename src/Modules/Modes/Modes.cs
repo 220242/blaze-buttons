@@ -6,11 +6,11 @@ using System.Reflection;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Режимы консоли")]
-[assembly: AssemblyDescription("Надпись при смене режима кнопкой консоли, свои названия режимов")]
+[assembly: AssemblyTitle("Режимы")]
+[assembly: AssemblyDescription("Надпись при смене режима производительности, если его сообщает модуль кнопок")]
 [assembly: AssemblyCompany("Blaze Buttons")]
-[assembly: AssemblyVersion("5.0.2.0")]
-[assembly: AssemblyFileVersion("5.0.2.0")]
+[assembly: AssemblyVersion("5.1.0.0")]
+[assembly: AssemblyFileVersion("5.1.0.0")]
 
 namespace BlazeButtons.Modes
 {
@@ -28,7 +28,7 @@ namespace BlazeButtons.Modes
         }
     }
 
-    // «Режимы»: надпись при смене режима кнопкой консоли и названия режимов.
+    // «Режимы»: надпись при смене режима кнопкой и названия режимов.
     class ModesPage : Page
     {
         readonly Card look = new Card(), names = new Card();

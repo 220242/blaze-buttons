@@ -12,8 +12,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Быстрое меню")]
 [assembly: AssemblyDescription("Окно поверх игры: пресеты мощности, яркость, громкость, частота экрана")]
 [assembly: AssemblyCompany("Blaze Buttons")]
-[assembly: AssemblyVersion("5.0.2.0")]
-[assembly: AssemblyFileVersion("5.0.2.0")]
+[assembly: AssemblyVersion("5.1.0.0")]
+[assembly: AssemblyFileVersion("5.1.0.0")]
 
 namespace BlazeButtons.Menu
 {

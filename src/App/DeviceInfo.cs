@@ -90,7 +90,7 @@ namespace BlazeButtons
             else if (discharge > 0) state = "разряжается, " + Watts(discharge) + (now > 0 ? ", хватит примерно на " + Hours(now, discharge) : "");
             else state = online ? "питание от сети" : "от батареи";
             r.Add(new InfoRow(g, "Состояние", state, false));
-            r.Add(new InfoRow(g, "Циклы", cycles > 0 ? cycles.ToString() : "консоль не сообщает", false));
+            r.Add(new InfoRow(g, "Циклы", cycles > 0 ? cycles.ToString() : "устройство не сообщает", false));
             return r;
         }
 
@@ -212,7 +212,8 @@ namespace BlazeButtons
             Section(o, "Датчики температуры (нужен запуск от администратора)", Wmi, "MSAcpi_ThermalZoneTemperature", "InstanceName", "CurrentTemperature");
             Section(o, "Сетевые адаптеры", Cim, "Win32_NetworkAdapter WHERE PhysicalAdapter = TRUE", "Name", "NetEnabled");
             Section(o, "Звук", Cim, "Win32_SoundDevice", "Name", "Status");
-            Section(o, "Драйверы Acer", Cim, "Win32_PnPSignedDriver WHERE DriverProviderName LIKE '%Acer%'", "DeviceName", "DriverVersion", "InfName");
+            string maker = System.Text.RegularExpressions.Regex.Match(Machine.Name, "^[A-Za-z]+").Value;
+            if (maker != "") Section(o, "Драйверы " + maker, Cim, "Win32_PnPSignedDriver WHERE DriverProviderName LIKE '%" + maker + "%'", "DeviceName", "DriverVersion", "InfName");
             Section(o, "Устройства с ошибкой", Cim, "Win32_PnPEntity WHERE ConfigManagerErrorCode <> 0", "Name", "ConfigManagerErrorCode");
             return o.ToString();
         }

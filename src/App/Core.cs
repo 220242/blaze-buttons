@@ -93,55 +93,18 @@ namespace BlazeButtons
         }
     }
 
-    // Удержание «Клавиатуры» переключает стики между мышью и геймпадом.
-    // Отчёт 2, байт 9, бит 02: переключение; отчёт 3, байт 9, бит 04: сейчас режим мыши.
-    public class PadMode
-    {
-        bool pressed;
-        long lastPressed;
-        string trace = "";
-        public bool Mouse { get; private set; }
-
-        // Что контроллер прислал во время переключения, для журнала.
-        public string TakeTrace() { string t = trace; trace = ""; return t; }
-
-        // true в момент переключения. Бит режима в отчёте 3 меняется на 30 мс позже, поэтому читать Mouse нужно с задержкой.
-        public bool OnReport(string device, byte[] r, long now)
-        {
-            if (device != Config.PadDevice || r.Length < 10) return false;
-            if (trace.Length < 200) trace += " " + r[0] + ":" + r[9].ToString("X2");
-            if (r[0] == 3) Mouse = (r[9] & 4) != 0;
-            if (r[0] != 2) return false;
-            // После перехода в режим мыши контроллер не сообщает об отпускании, поэтому
-            // новый сигнал спустя полсекунды тоже считаем нажатием.
-            bool was = pressed && now - lastPressed < 500;
-            pressed = (r[9] & 2) != 0;
-            if (pressed) lastPressed = now;
-            if (pressed && !was) trace = " " + r[0] + ":" + r[9].ToString("X2");
-            return pressed && !was;
-        }
-    }
-
+    // Режимы производительности устройства: 0x11 тихий, 0x12 обычный, 0x13 быстрый. Их сообщает модуль кнопок.
     public static class PerfMode
     {
         public static int Index(int code) { return code >= 0x11 && code <= 0x13 ? code - 0x11 : -1; }
-
-        // IP3_WMIEvent EventDetail=01-12-00-... -> 0x12; 0, если событие о другом.
-        public static int FromEvent(string cls, Dictionary<string, string> props)
-        {
-            string v;
-            if (cls != "IP3_WMIEvent" || !props.TryGetValue("EventDetail", out v)) return 0;
-            if (v == "01-11-00-00-00-00-00-00") return 0x11;
-            if (v == "01-12-00-00-00-00-00-00") return 0x12;
-            if (v == "01-13-00-00-00-00-00-00") return 0x13;
-            return 0;
-        }
     }
 
     public class Config
     {
         public List<ButtonBinding> Buttons { get; set; }
         public List<ModuleChoice> Modules { get; set; }
+        public List<string> Known { get; set; }     // свои модули, о которых программа уже знает: по ним видно, какие появились в новой версии
+        public List<string> Sources { get; set; }   // сторонние репозитории с модулями, «владелец/проект»
         public OverlaySettings Overlay { get; set; }
         public MonitorSettings Monitor { get; set; }
         public int Updates { get; set; }       // номер из Updates.Modes
@@ -153,97 +116,26 @@ namespace BlazeButtons
             Config c = new Config();
             c.Buttons = new List<ButtonBinding>();
             c.Modules = new List<ModuleChoice>();
+            c.Sources = new List<string>();
             c.Overlay = OverlaySettings.Default();
             c.Monitor = new MonitorSettings();
             c.LowBattery = 20;
             c.Monitor.Repair();
-            Trigger winD = new Trigger();
-            winD.Type = "key"; winD.Mods = (int)Mods.Win; winD.Vk = 0x44; winD.MaxGapMs = 45;
-            c.Buttons.Add(Make("game", "Game Space", winD, "launch", "steam://open/main"));
-            Trigger guide = new Trigger();
-            guide.Type = "guide";
-            c.Buttons.Add(Make("gamehold", "Game Space (удержание)", guide, "none", ""));
-            // Сигналы Blaze 7 найдены по журналам нажатий. Режим по кругу шлёт три кода.
-            c.Buttons.Add(Make("more", "Три точки", Pad(9, 1), "keys", "Win+G"));
-            Trigger hold = new Trigger();
-            hold.Type = "hold";
-            c.Buttons.Add(Make("morehold", "Три точки (удержание)", hold, "none", ""));
-            c.Buttons.Add(Make("mode", "Режим", Acer("11", "12", "13"), "none", ""));
-            c.Buttons.Add(Make("keyboard", "Клавиатура", Acer("38"), "osk", ""));
-            Trigger both = new Trigger();
-            both.Type = "combo";
-            c.Buttons.Add(Make("combo", "Три точки + Клавиатура", both, "preset", ""));
             return c;
         }
 
-        public const string PadDevice = "VID_2F24&PID_0135&MI_03|FF00:0001";
-
-        static Trigger Pad(int index, int bit)
-        {
-            Trigger t = new Trigger();
-            t.Type = "hid"; t.Device = PadDevice; t.ReportId = 2; t.Index = index; t.Mask = bit; t.Value = bit;
-            return t;
-        }
-
-        static Trigger Acer(params string[] codes)
-        {
-            Trigger t = new Trigger();
-            t.Type = "wmi"; t.WmiClass = "IP3_WMIEvent";
-            t.WmiProps = new Dictionary<string, string>();
-            for (int i = 0; i < codes.Length; i++) codes[i] = "01-" + codes[i] + "-00-00-00-00-00-00";
-            t.WmiProps["EventDetail"] = string.Join("|", codes);
-            return t;
-        }
-
-        // Одно нажатие «Режима» даёт один код из трёх, поэтому записанный сигнал заменяем полным.
-        public static Trigger Complete(Trigger t)
-        {
-            if (t.Type == "wmi")
-                foreach (ButtonBinding d in Default().Buttons)
-                    if (WmiMatch.Matches(d.Trigger, t.WmiClass, t.WmiProps)) return d.Trigger;
-            return t;
-        }
-
-        // Версия 1.1 ошибочно приписала режиму и клавиатуре биты контроллера.
-        static bool WrongGuess(ButtonBinding b)
-        {
-            string s = b.Trigger.Describe();
-            return (b.Id == "mode" && s == Pad(9, 2).Describe()) || (b.Id == "keyboard" && s == Pad(8, 4).Describe());
-        }
-
-        // Версия 1.0 записывала байт 1=80 (центр стика), одинаковый у всех кнопок. Меняем его и пустые сигналы на верные.
         void Repair()
         {
             if (Overlay == null) Overlay = OverlaySettings.Default();
             Overlay.Repair();
             if (Modules == null) Modules = new List<ModuleChoice>();
             Modules.RemoveAll(delegate(ModuleChoice m) { return m == null || string.IsNullOrEmpty(m.File); });
+            if (Sources == null) Sources = new List<string>();
+            Sources.RemoveAll(delegate(string r) { return BlazeButtons.Updates.RepoName(r) != r; });
             if (Monitor == null) Monitor = new MonitorSettings();
             Monitor.Repair();
             if (Updates < 0 || Updates >= BlazeButtons.Updates.Modes.Length) Updates = 0;
             if (LowBattery == null || Array.IndexOf(BatteryWatch.Levels, LowBattery.Value) < 0) LowBattery = 20;
-            List<ButtonBinding> defaults = Default().Buttons;
-            for (int n = 0; n < defaults.Count; n++)
-            {
-                ButtonBinding d = defaults[n];
-                ButtonBinding b = Buttons.Find(delegate(ButtonBinding x) { return x.Id == d.Id; });
-                if (b == null) { Buttons.Insert(Math.Min(n, Buttons.Count), d); continue; }   // кнопка из новой версии
-                Trigger t = b.Trigger;
-                bool broken = t != null && t.Type == "hid" && t.Device == PadDevice && t.Index == 1 && t.Mask == 0xFF && t.Value == 0x80;
-                if (t != null && !broken && !WrongGuess(b)) continue;
-                string want = d.Trigger.Describe();
-                bool taken = Buttons.Exists(delegate(ButtonBinding x) { return x.Trigger != null && x.Trigger.Describe() == want; });
-                b.Trigger = taken ? null : d.Trigger;
-            }
-        }
-
-        static ButtonBinding Make(string id, string name, Trigger t, string type, string value)
-        {
-            ButtonBinding b = new ButtonBinding();
-            b.Id = id; b.Name = name; b.Trigger = t;
-            b.Action = new ButtonAction();
-            b.Action.Type = type; b.Action.Value = value;
-            return b;
         }
 
         public string ToJson() { return new JavaScriptSerializer().Serialize(this); }
@@ -251,8 +143,8 @@ namespace BlazeButtons
         public static Config FromJson(string json)
         {
             Config c = new JavaScriptSerializer().Deserialize<Config>(json);
-            if (c == null || c.Buttons == null || c.Buttons.Count == 0)
-                throw new InvalidDataException("в файле нет кнопок");
+            if (c == null) throw new InvalidDataException("файл пуст");
+            if (c.Buttons == null) c.Buttons = new List<ButtonBinding>();
             foreach (ButtonBinding b in c.Buttons)
             {
                 if (b == null || string.IsNullOrEmpty(b.Id)) throw new InvalidDataException("кнопка без Id");
@@ -432,70 +324,22 @@ namespace BlazeButtons
         }
     }
 
-    // «Три точки»: коротко, удержание или вместе с «Клавиатурой». Пока неясно, что из этого нажали, действие откладываем.
-    // «Три точки» сообщают о нажатии и отпускании, «Клавиатура» шлёт одно событие.
-    public class ComboEngine
-    {
-        public const int WaitMs = 300, HoldMs = 800;
-        const int MaxHoldMs = 5000;
-        public bool Combo = true, Hold;   // что из этого назначено
-        bool held, used;
-        long heldAt, dotsDue = -1, keyDue = -1;
-
-        // Каждый вызов возвращает Id того, что нужно запустить: more, morehold, keyboard, combo или ничего.
-        public string Dots(bool down, long now)
-        {
-            if (down)
-            {
-                held = true; heldAt = now; used = false; dotsDue = -1;
-                if (keyDue < 0) return null;
-                keyDue = -1; used = true;
-                return "combo";
-            }
-            bool alone = held && !used;
-            held = false;
-            if (!alone) return null;
-            if (Hold && now - heldAt >= HoldMs) return "morehold";   // таймер опоздал
-            if (!Combo) return "more";
-            dotsDue = now + WaitMs;
-            return null;
-        }
-
-        public string Keyboard(long now)
-        {
-            if (!Combo) return "keyboard";
-            // Если отпускание потерялось, старое нажатие не должно превращать «Клавиатуру» в сочетание навсегда.
-            if (held && now - heldAt > MaxHoldMs) held = false;
-            if (held || dotsDue >= 0) { used = true; dotsDue = -1; return "combo"; }
-            bool earlier = keyDue >= 0;
-            keyDue = now + WaitMs;
-            return earlier ? "keyboard" : null;
-        }
-
-        public string Tick(long now)
-        {
-            if (Hold && held && !used && now - heldAt >= HoldMs) { used = true; return "morehold"; }
-            if (dotsDue >= 0 && now >= dotsDue) { dotsDue = -1; return "more"; }
-            if (keyDue >= 0 && now >= keyDue) { keyDue = -1; return "keyboard"; }
-            return null;
-        }
-    }
-
     public class HidEngine
     {
         readonly HashSet<string> pressed = new HashSet<string>();
 
-        public bool Pressed(string id) { return pressed.Contains(id); }
+        public readonly List<ButtonBinding> Up = new List<ButtonBinding>();   // что отпустили в последнем отчёте
 
         public List<ButtonBinding> OnReport(string device, byte[] r, IList<ButtonBinding> bindings)
         {
             List<ButtonBinding> fire = new List<ButtonBinding>();
+            Up.Clear();
             foreach (ButtonBinding b in bindings)
             {
                 Trigger t = b.Trigger;
                 if (t == null || t.Type != "hid" || t.Device != device) continue;
                 if (r.Length == 0 || r[0] != t.ReportId || t.Index < 0 || t.Index >= r.Length) continue;
-                if ((r[t.Index] & t.Mask) != t.Value) pressed.Remove(b.Id);
+                if ((r[t.Index] & t.Mask) != t.Value) { if (pressed.Remove(b.Id)) Up.Add(b); }
                 else if (pressed.Add(b.Id)) fire.Add(b);
             }
             return fire;

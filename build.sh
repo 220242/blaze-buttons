@@ -20,7 +20,7 @@ for dir in src/Modules/*/; do
     for bin in "$dir"*.bin; do [ -f "$bin" ] && res="$res -resource:$bin,$(basename "$bin")"; done
     mcs $opts -target:library $res $refs $EXTRA -r:"$out/BlazeButtons.exe" -out:"$out/modules/$name.dll" "$dir"*.cs
     text() { sed -n "s/^\[assembly: $1(\"\(.*\)\")\]\r*\$/\1/p" "$dir"*.cs; }
-    printf '%s\t%s\t%s\t%s\n' "$name.dll" "$(sha256sum "$out/modules/$name.dll" | cut -d' ' -f1)" "$(text AssemblyTitle)" "$(text AssemblyDescription)" >> "$out/modules.txt"
+    printf '%s\t%s\t%s\t%s\t%s\n' "$name.dll" "$(sha256sum "$out/modules/$name.dll" | cut -d' ' -f1)" "$(text AssemblyTitle)" "$(text AssemblyDescription)" "$(text AssemblyTrademark)" >> "$out/modules.txt"
 done
 app
 rm "$out/modules.txt"

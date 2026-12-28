@@ -32,6 +32,8 @@ namespace BlazeButtons
         public string url { get; set; }
         public string sha256 { get; set; }
         public string page { get; set; }
+        public string device { get; set; }    // для какого устройства; пусто: для любого
+        internal string Source;               // сторонний репозиторий; null: основной каталог
     }
 
     static class Updates
@@ -271,12 +273,27 @@ namespace BlazeButtons
 
         public static List<CatalogItem> Catalog()
         {
-            List<CatalogItem> r = Json<CatalogFile>(Get("https://raw.githubusercontent.com/" + Repo + "/main/catalog.json", MostText)).modules ?? new List<CatalogItem>();
+            return Catalog(null);
+        }
+
+        // «владелец/проект» из ссылки или как есть; null, если это не похоже на репозиторий GitHub.
+        public static string RepoName(string s)
+        {
+            Match m = Regex.Match((s ?? "").Trim(), @"^(?:https://)?(?:www\.)?(?:github\.com/)?([A-Za-z0-9][A-Za-z0-9-]{0,38})/([A-Za-z0-9._-]{1,100}?)(?:\.git)?(?:/.*)?$");
+            return m.Success && m.Groups[2].Value.Trim('.') != "" && !m.Groups[1].Value.Equals("github", StringComparison.OrdinalIgnoreCase) ? m.Groups[1].Value + "/" + m.Groups[2].Value : null;
+        }
+
+        // Каталог стороннего репозитория: такой же catalog.json в его корне. Файлы берём только из него же.
+        public static List<CatalogItem> Catalog(string repo)
+        {
+            List<CatalogItem> r = Json<CatalogFile>(Get("https://raw.githubusercontent.com/" + (repo ?? Repo) + "/" + (repo == null ? "main" : "HEAD") + "/catalog.json", MostText)).modules ?? new List<CatalogItem>();
             r.RemoveAll(delegate(CatalogItem i)
             {
                 Version v;
-                bool ok = i != null && Regex.IsMatch(i.file ?? "", @"^[A-Za-z0-9_-]{1,60}\.dll$") && !string.IsNullOrEmpty(i.name) && TryVersion(i.version, out v) && Trusted(i.url) && Regex.IsMatch(i.sha256 ?? "", "^[0-9a-fA-F]{64}$");
+                bool ok = i != null && Regex.IsMatch(i.file ?? "", @"^[A-Za-z0-9_-]{1,60}\.dll$") && !string.IsNullOrEmpty(i.name) && TryVersion(i.version, out v) && Trusted(i.url) && Regex.IsMatch(i.sha256 ?? "", "^[0-9a-fA-F]{64}$")
+                    && (repo == null || new Uri(i.url).AbsolutePath.StartsWith("/" + repo + "/", StringComparison.OrdinalIgnoreCase));
                 if (i != null && !ok) Log.Write("ОШИБКА", "Каталог: запись «" + (i.name ?? i.file) + "» заполнена неверно");
+                if (ok) { i.Source = repo; if (repo != null && !Trusted(i.page)) i.page = "https://github.com/" + repo; }
                 return !ok;
             });
             return r;
@@ -297,14 +314,12 @@ namespace BlazeButtons
         {
             public List<CatalogItem> Items = new List<CatalogItem>();
             public Func<CatalogItem, string> Can;
-            public string Empty = "Загружаю каталог…";
             int Row { get { return Ui.Px(92); } }
             public override int Need(int width) { return Math.Max(1, Items.Count) * Row; }
             public int At(Point p) { int n = p.Y / Row; return n < Items.Count ? n : -1; }
 
             protected override void Draw(Graphics g)
             {
-                if (Items.Count == 0) { Ui.Draw(g, Empty, Ui.Font(17, false), new Rectangle(0, 0, Width, Ui.Px(120)), Ui.Dim, Ui.Center); return; }
                 int m = Ui.Px(22), h = Row - Ui.Px(12), bw = Ui.Px(150);
                 for (int i = 0; i < Items.Count; i++)
                 {
@@ -316,8 +331,8 @@ namespace BlazeButtons
                     Ui.Fill(g, new RectangleF(0, y, Width, h), 16, Ui.Card, Color.Empty);
                     int w = Width - bw - 3 * m;
                     Ui.Draw(g, c.name, Ui.Font(18, true), new Rectangle(m, y + Ui.Px(12), w - Ui.Px(300), Ui.Px(28)), Ui.Text, Ui.Left);
-                    Ui.Draw(g, (string.IsNullOrEmpty(c.author) ? "автор не указан" : c.author) + " · " + c.version, Ui.Font(14, false), new Rectangle(m + w - Ui.Px(290), y + Ui.Px(12), Ui.Px(290), Ui.Px(28)), Ui.Faint, Ui.Right);
-                    Ui.Draw(g, c.about ?? "", Ui.Font(14, false), new Rectangle(m, y + Ui.Px(44), w, Ui.Px(24)), Ui.Dim, Ui.Left);
+                    Ui.Draw(g, (c.Source ?? (string.IsNullOrEmpty(c.author) ? "автор не указан" : c.author)) + " · " + c.version, Ui.Font(14, false), new Rectangle(m + w - Ui.Px(290), y + Ui.Px(12), Ui.Px(290), Ui.Px(28)), Ui.Faint, Ui.Right);
+                    Ui.Draw(g, Machine.About(c.device, c.about ?? ""), Ui.Font(14, false), new Rectangle(m, y + Ui.Px(44), w, Ui.Px(24)), Ui.Dim, Ui.Left);
                     Rectangle b = new Rectangle(Width - m - bw, y + Ui.Px(16), bw, h - Ui.Px(32));
                     Ui.Fill(g, b, 12, act ? Ui.Accent : Ui.Raised, Color.Empty);
                     Ui.Draw(g, can, Ui.Font(15, true), b, act ? Color.White : Ui.Dim, Ui.Center);
@@ -327,33 +342,85 @@ namespace BlazeButtons
 
         readonly View view = new View();
         readonly ScrollBox box;
-        readonly Btn done;
+        readonly Btn done, repos;
         readonly ModuleLoader loader;
         readonly Action changed;
+        readonly List<string> sources;
         const string Tip = "Модули скачиваются с GitHub по одному. При удалении настройки модуля остаются.";
         bool busy;
 
-        public CatalogForm(ModuleLoader l, Action installed)
+        public CatalogForm(ModuleLoader l, List<string> from, Action installed)
         {
-            loader = l; changed = installed;
+            loader = l; changed = installed; sources = from;
             Head.Text = "Каталог модулей";
             view.Can = l.Can;
             view.Items = ModuleLoader.OwnItems();
             box = new ScrollBox(view);
             box.Tapped += delegate(Point p) { int n = view.At(p); if (n >= 0) Take(view.Items[n]); };
             done = new Btn("Назад", Look.Normal, Close);
-            Controls.Add(box); Controls.Add(done);
+            repos = new Btn("Репозитории", Look.Normal, Repos);
+            Controls.Add(box); Controls.Add(done); Controls.Add(repos);
             Tell(Tip, Ui.Dim);
         }
 
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
+            Refill();
+        }
+
+        // Сбой одного репозитория не мешает остальным.
+        void Refill()
+        {
+            string[] from = sources.ToArray();
             Work(delegate
             {
-                List<CatalogItem> got = Updates.Catalog();
+                List<CatalogItem> got = new List<CatalogItem>();
+                List<string> bad = new List<string>();
+                for (int n = -1; n < from.Length; n++)
+                    try { got.AddRange(Updates.Catalog(n < 0 ? null : from[n])); }
+                    catch (UserException e) { bad.Add((n < 0 ? "основной каталог" : from[n]) + ": " + e.Message); }
                 got.RemoveAll(delegate(CatalogItem i) { return loader.Can(i) == "Встроен"; });
-                return delegate { view.Items = ModuleLoader.OwnItems(); view.Items.AddRange(got); view.Empty = "В каталоге пока нет модулей."; box.Fit(); };
+                return delegate
+                {
+                    view.Items = ModuleLoader.OwnItems(); view.Items.AddRange(got); box.Fit();
+                    if (bad.Count == 0) return;
+                    Log.Write("ОШИБКА", "Каталог: " + string.Join("; ", bad.ToArray()));
+                    Tell("Загрузилось не всё. " + string.Join("; ", bad.ToArray()) + ".", Ui.Warn);
+                };
+            });
+        }
+
+        void Repos()
+        {
+            if (busy) return;
+            List<string> names = new List<string>(sources);
+            names.Add("Добавить…");
+            int n = Sheet.Pick(this, "Сторонние репозитории с модулями", names, -1);
+            if (n < 0) return;
+            if (n < sources.Count)
+            {
+                string r = sources[n];
+                int k = Sheet.Pick(this, r, new string[] { "Открыть страницу", "Убрать из списка" }, -1);
+                if (k == 0) using (Process.Start("https://github.com/" + r)) { }
+                if (k != 1) return;
+                sources.Remove(r); changed(); Refill();
+                Tell(r + " убран. Поставленные из него модули остались, их можно выключить на странице «Модули».", Ui.Dim);
+                return;
+            }
+            string s = Sheet.Ask(this, "Репозиторий: владелец/проект", "", 200);
+            if (string.IsNullOrEmpty(s)) return;
+            string repo = Updates.RepoName(s);
+            if (repo == null) { Tell("Это не похоже на репозиторий GitHub. Пример: имя/проект.", Ui.Warn); return; }
+            if (string.Equals(repo, Updates.Repo, StringComparison.OrdinalIgnoreCase) || sources.Exists(delegate(string x) { return string.Equals(x, repo, StringComparison.OrdinalIgnoreCase); })) { Tell(repo + " уже в списке.", Ui.Dim); return; }
+            if (Sheet.Pick(this, "Модули из " + repo + " смогут всё, что и сама программа", new string[] { "Доверяю, добавить", "Отмена" }, 1) != 0) return;
+            Tell("Загружаю каталог " + repo + "…", Ui.Dim);
+            Work(delegate
+            {
+                int count;
+                try { count = Updates.Catalog(repo).Count; }
+                catch (UserException e) { throw new UserException(repo + ": " + (e.Message.Contains("ничего не выложено") ? "нет файла catalog.json" : e.Message)); }
+                return delegate { sources.Add(repo); changed(); Tell(repo + " добавлен, модулей в нём: " + count + ".", Ui.Good); Refill(); };
             });
         }
 
@@ -369,7 +436,7 @@ namespace BlazeButtons
                 catch (Exception e)
                 {
                     if (!(e is UserException)) Log.Write("ОШИБКА", "Каталог: " + e);
-                    then = delegate { view.Empty = "Каталог не загрузился."; view.Invalidate(); Tell("Не получилось: " + e.Message + ".", Ui.Warn); };
+                    then = delegate { Tell("Не получилось: " + e.Message + ".", Ui.Warn); };
                 }
                 try { BeginInvoke((MethodInvoker)delegate { busy = false; if (!IsDisposed) then(); }); }
                 catch (InvalidOperationException) { }   // окно закрыли
@@ -395,15 +462,15 @@ namespace BlazeButtons
                 return;
             }
             if (can != "Установить" && can != "Обновить") return;
-            int n = loader.Own(i) ? 0 : Sheet.Pick(this, "«" + i.name + "» сможет всё, что и сама программа. Автор: " + (string.IsNullOrEmpty(i.author) ? "не указан" : i.author), new string[] { can, "Открыть страницу модуля", "Отмена" }, 2);
+            int n = loader.Own(i) ? 0 : Sheet.Pick(this, "«" + i.name + "» сможет всё, что и сама программа. Автор: " + (string.IsNullOrEmpty(i.author) ? "не указан" : i.author) + (i.Source == null ? "" : ", репозиторий " + i.Source), new string[] { can, "Открыть страницу модуля", "Отмена" }, 2);
             if (n == 1 && Updates.Trusted(i.page)) using (Process.Start(i.page)) { }
             else if (n == 1) Tell("У модуля нет своей страницы.", Ui.Warn);
-            if (n != 0) return;
+            if (n != 0 || !Machine.Agree(this, i.name, i.device)) return;
             Tell("Загружаю «" + i.name + "»…", Ui.Dim);
             Work(delegate
             {
                 byte[] b = Updates.Module(i);
-                return delegate { loader.Install(i.file, b); changed(); view.Invalidate(); Tell("«" + i.name + "» установлен. Заработает после перезапуска программы.", Ui.Good); };
+                return delegate { loader.Install(i.file, b, i.Source); changed(); view.Invalidate(); Tell("«" + i.name + "» установлен. Заработает после перезапуска программы.", Ui.Good); };
             });
         }
 
@@ -413,7 +480,8 @@ namespace BlazeButtons
             if (done == null) return;
             int m = Ui.Px(Side), y = Ui.Px(24), h = Ui.Px(50), w = ClientSize.Width - 2 * m;
             done.SetBounds(ClientSize.Width - m - done.Wide, y, done.Wide, h);
-            Head.SetBounds(m, y, w - done.Wide - m, h);
+            repos.SetBounds(ClientSize.Width - m - done.Wide - Ui.Px(10) - repos.Wide, y, repos.Wide, h);
+            Head.SetBounds(m, y, w - done.Wide - repos.Wide - m, h);
             y += h + Ui.Px(20);
             int foot = ClientSize.Height - Ui.Px(52);
             box.SetBounds(m, y, w, foot - y - Ui.Px(8));

@@ -101,7 +101,7 @@ namespace BlazeButtons
         public event Action Changed = delegate { };
         public event Action<string> Failed = delegate { };
         public Action<string, Color> Say = delegate { };   // строка состояния страницы «Оверлей»
-        public Func<int> ConsoleMode = delegate { return 0; };   // код режима консоли, 0: кнопку режима ещё не нажимали
+        public Func<int> ConsoleMode = delegate { return 0; };   // код режима устройства, 0: кнопку режима ещё не нажимали
         public Func<string[]> ModeNames;
         public bool Watched;   // открыта вкладка, где показатели видны без игры
         public Sample Now = new Sample();
@@ -159,7 +159,7 @@ namespace BlazeButtons
             set { if (settings.On == value) return; settings.On = value; Log.Write("FPS", "Оверлей данных " + (value ? "включён" : "выключен")); retry = DateTime.MinValue; save(); Changed(); }
         }
 
-        // Кнопка консоли: показать, следующий пресет, убрать.
+        // Назначенная кнопка: показать, следующий пресет, убрать.
         public void Step()
         {
             settings.Step();
@@ -367,7 +367,7 @@ namespace BlazeButtons
     // «Оверлей»: включить, выбрать пресет, открыть редактор.
     class MonitorPage : Page
     {
-        const string Hint = "Кнопка консоли показывает оверлей, листает пресеты с отметкой «Листать: да» и убирает его.";
+        const string Hint = "Назначенная кнопка показывает оверлей, листает пресеты с отметкой «Листать: да» и убирает его.";
         readonly Card top = new Card();
         readonly Switch show = new Switch("Показывать поверх игры", "в самой программе он скрыт");
         readonly MonitorSettings settings;

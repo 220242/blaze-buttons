@@ -10,10 +10,10 @@ using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Макросы")]
-[assembly: AssemblyDescription("Цепочки нажатий на кнопку консоли, запись с клавиатуры, скрипты в духе UOPilot")]
+[assembly: AssemblyDescription("Цепочки нажатий на одну кнопку, запись с клавиатуры, скрипты в духе UOPilot")]
 [assembly: AssemblyCompany("Blaze Buttons")]
-[assembly: AssemblyVersion("5.0.2.0")]
-[assembly: AssemblyFileVersion("5.0.2.0")]
+[assembly: AssemblyVersion("5.1.0.0")]
+[assembly: AssemblyFileVersion("5.1.0.0")]
 
 namespace BlazeButtons.Macros
 {
@@ -68,7 +68,7 @@ namespace BlazeButtons.Macros
             k.CreateTitle = "Новый макрос…";
             k.Create = delegate(ButtonBinding b) { page.New(b); };
             host.AddActions(k);
-            // Во время проверки любая кнопка консоли означает «стоп».
+            // Во время проверки любая назначаемая кнопка означает «стоп».
             host.Intercept(delegate { Playing p = playing; if (p == null || !p.Test || p.Over) return false; p.Stop.Set(); return true; });
         }
 
@@ -192,7 +192,7 @@ namespace BlazeButtons.Macros
 
     class MacrosPage : Page
     {
-        const string Tip = "Коснитесь макроса, чтобы изменить его. Та же кнопка консоли останавливает идущий макрос.";
+        const string Tip = "Коснитесь макроса, чтобы изменить его. Та же кнопка останавливает идущий макрос.";
         readonly MacrosModule module;
         readonly MacrosView view = new MacrosView();
         readonly ScrollBox box;
@@ -269,6 +269,7 @@ namespace BlazeButtons.Macros
         void Assign(Form owner, Macro m)
         {
             IList<ButtonBinding> all = module.Host.Buttons;
+            if (all.Count == 0) { Say("Назначать пока некуда: нужен модуль кнопок для вашего устройства.", Ui.Warn); return; }
             List<string> names = new List<string>();
             int now = -1;
             foreach (ButtonBinding b in all)

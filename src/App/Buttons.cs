@@ -1,4 +1,4 @@
-// «Кнопки»: что делает каждая кнопка консоли.
+// Окно, где кнопке назначают действие и записывают её сигнал. Открывает модуль кнопок.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -14,6 +14,7 @@ namespace BlazeButtons
         readonly ButtonBinding b;
         readonly List<ButtonBinding> all;
         readonly InputHub hub;
+        readonly ButtonSetup setup;
         readonly Action<string, string> set;
         readonly Action signalChanged;
         readonly Action<bool> setDebug;
@@ -25,12 +26,12 @@ namespace BlazeButtons
         bool learning;
         DateTime learnEnd;
 
-        public ActionForm(ButtonBinding binding, List<ButtonBinding> buttons, InputHub input, Action<string, string> setAction, Action signal, Action<bool> debug)
+        public ActionForm(ButtonBinding binding, ButtonSetup how, List<ButtonBinding> buttons, InputHub input, Action<string, string> setAction, Action signal, Action<bool> debug)
         {
-            b = binding; all = buttons; hub = input; set = setAction; signalChanged = signal; setDebug = debug;
+            b = binding; setup = how; all = buttons; hub = input; set = setAction; signalChanged = signal; setDebug = debug;
             Head.Text = b.Name;
             record = new Btn("Записать сигнал", Look.Quiet, ToggleLearn);
-            record.Visible = b.Id != "combo" && b.Id != "morehold";   // они складываются из уже записанных кнопок
+            record.Visible = !setup.Fixed;
             test = new Btn("Проверить", Look.Normal, Test);
             done = new Btn("Назад", Look.Normal, Close);
             foreach (ActionKind k in ActionBook.Kinds) if (k.Tab != null && !names.Contains(k.Tab)) names.Add(k.Tab);
@@ -50,7 +51,7 @@ namespace BlazeButtons
         {
             Trigger t = b.Trigger;
             if (t == null) Tell("Сигнал этой кнопки не записан. Нажмите «Записать сигнал».", Ui.Warn);
-            else Tell("Сейчас: " + ActionBook.Name(b.Action.Type, b.Action.Value) + (b.Id == "mode" ? ". Режим консоли кнопка переключит в любом случае." : ""), Ui.Dim);
+            else Tell("Сейчас: " + ActionBook.Name(b.Action.Type, b.Action.Value) + (setup.Note == "" ? "" : ". " + setup.Note), Ui.Dim);
         }
 
         void Add(string title, string sub, bool on, Action click) { Tile t = new Tile(title, sub, on, click); tiles.Add(t); Controls.Add(t); }
@@ -146,7 +147,7 @@ namespace BlazeButtons
             Trigger t = hub.LearnResult();
             if (t != null)
             {
-                t = Config.Complete(t);
+                if (setup.Complete != null) t = setup.Complete(t);
                 string taken = null;
                 foreach (ButtonBinding x in all) if (x != b && x.Trigger != null && x.Trigger.Describe() == t.Describe()) taken = x.Name;
                 if (taken != null) { StopLearn("Этот сигнал уже записан для «" + taken + "».", Ui.Warn); return; }
@@ -155,7 +156,7 @@ namespace BlazeButtons
                 StopLearn("Записано: " + t.Describe(), Ui.Good);
             }
             else if (DateTime.UtcNow > learnEnd) StopLearn("Сигнал от кнопки не найден. Подробности в журнале.", Ui.Warn);
-            else if (hub.LearnReady()) Tell("Теперь нажмите и отпустите кнопку «" + b.Name + "» на консоли.", Ui.Accent);
+            else if (hub.LearnReady()) Tell("Теперь нажмите и отпустите кнопку «" + b.Name + "».", Ui.Accent);
         }
 
         protected override void OnFormClosed(FormClosedEventArgs e)
@@ -163,132 +164,6 @@ namespace BlazeButtons
             timer.Dispose();
             if (learning) hub.EndLearn();
             base.OnFormClosed(e);
-        }
-    }
-
-    // Одна кнопка консоли: название и все её нажатия. Строка нажимается целиком.
-    class ButtonCard : Widget
-    {
-        public readonly List<ButtonBinding> Presses = new List<ButtonBinding>();
-        readonly string[] ways;
-        public Func<ButtonBinding, string> ActionName;
-        public Func<ButtonBinding, bool> Lit;
-        public event Action<ButtonBinding> Picked = delegate { };
-        int down = -1;
-
-        public ButtonCard(string title, params string[] w) { Text = title; ways = w; }
-
-        Rectangle Row(int i)
-        {
-            int top = Ui.Px(50), gap = Ui.Px(8), m = Ui.Px(12), h = (Height - top - m - gap * (Presses.Count - 1)) / Presses.Count;
-            return new Rectangle(m, top + i * (h + gap), Width - 2 * m, h);
-        }
-
-        int At(Point p) { for (int i = 0; i < Presses.Count; i++) if (Row(i).Contains(p)) return i; return -1; }
-
-        protected override void OnMouseDown(MouseEventArgs e) { down = At(e.Location); base.OnMouseDown(e); }
-        protected override void OnMouseUp(MouseEventArgs e)
-        {
-            base.OnMouseUp(e);
-            int i = At(e.Location);
-            if (i >= 0 && i == down) BeginInvoke((MethodInvoker)delegate { Picked(Presses[i]); });
-            down = -1;
-        }
-
-        protected override void Draw(Graphics g)
-        {
-            Ui.Fill(g, ClientRectangle, 16, Ui.Card, Color.Empty);
-            Ui.Draw(g, Text, Ui.Font(19, true), new Rectangle(Ui.Px(24), Ui.Px(10), Width - Ui.Px(48), Ui.Px(34)), Ui.Text, Ui.Left);
-            for (int i = 0; i < Presses.Count; i++)
-            {
-                ButtonBinding b = Presses[i];
-                Rectangle r = Row(i);
-                bool lit = Lit(b), none = b.Action.Type == "none";
-                Ui.Fill(g, r, 12, lit ? Ui.Accent : Down && down == i ? Ui.Pressed : Ui.Raised, Color.Empty);
-                int m = Ui.Px(14), mid = r.Y + r.Height / 2, w = r.Width - 2 * m - Ui.Px(20);
-                Ui.Draw(g, ways[i] + (b.Trigger == null ? ": сигнал не записан" : ""), Ui.Font(13, false), new Rectangle(r.X + m, mid - Ui.Px(23), w, Ui.Px(19)), lit ? Color.White : b.Trigger == null ? Ui.Warn : Ui.Dim, Ui.Left);
-                Ui.Draw(g, ActionName(b), Ui.Font(16, true), new Rectangle(r.X + m, mid - Ui.Px(4), w, Ui.Px(26)), lit ? Color.White : none ? Ui.Faint : Ui.Text, Ui.Left);
-                float x = r.Right - Ui.Px(18), a = Ui.Px(5);
-                using (Pen p = new Pen(lit ? Color.White : Ui.Dim, Ui.Px(2.2f))) { p.StartCap = p.EndCap = LineCap.Round; g.DrawLines(p, new PointF[] { new PointF(x - a, mid - a), new PointF(x, mid), new PointF(x - a, mid + a) }); }
-            }
-        }
-    }
-
-    class ButtonsPage : Page
-    {
-        const string Tip = "Нажмите кнопку на консоли, и её строка подсветится. Коснитесь строки, чтобы сменить действие.";
-        readonly List<ButtonBinding> buttons;
-        readonly InputHub hub;
-        readonly Action save;
-        readonly Action<bool> setDebug;
-        readonly ButtonCard[] cards;
-        volatile ButtonBinding pressed;
-        DateTime litUntil;
-        ButtonBinding lit;
-        public event Action Changed = delegate { };
-
-        public ButtonsPage(List<ButtonBinding> list, InputHub h, Action saveConfig, Action<bool> debug) : base("Кнопки")
-        {
-            buttons = list; hub = h; save = saveConfig; setDebug = debug;
-            cards = new ButtonCard[] { Card("Game Space", "game", "Нажатие", "gamehold", "Удержание"), Card("Три точки", "more", "Нажатие", "morehold", "Удержание", "combo", "Вместе с «Клавиатурой»"),
-                Card("Клавиатура", "keyboard", "Нажатие"), Card("Режим", "mode", "Нажатие, вместе со сменой режима") };
-        }
-
-        ButtonCard Card(string title, params string[] presses)
-        {
-            List<ButtonBinding> found = new List<ButtonBinding>();
-            List<string> ways = new List<string>();
-            for (int i = 0; i < presses.Length; i += 2)
-            {
-                ButtonBinding b = buttons.Find(delegate(ButtonBinding x) { return x.Id == presses[i]; });
-                if (b != null) { found.Add(b); ways.Add(presses[i + 1]); }
-            }
-            ButtonCard c = new ButtonCard(title, ways.ToArray());
-            c.Presses.AddRange(found);
-            c.ActionName = delegate(ButtonBinding b) { return ActionBook.Name(b.Action.Type, b.Action.Value); };
-            c.Lit = delegate(ButtonBinding b) { return b == lit; };
-            c.Picked += Choose;
-            Controls.Add(c);
-            return c;
-        }
-
-        public void Greet() { Say(Tip); }
-
-        protected override void Arrange(int width, int height)
-        {
-            int y = Ui.Px(Top0), gap = Ui.Px(Gap), w = (width - gap) / 2;
-            int area = height - y - Ui.Px(Foot), low = Math.Min(Ui.Px(150), area * 3 / 10), high = Math.Min(Ui.Px(370), area - low - gap);
-            Put(cards[0], 0, y, w, high); Put(cards[1], w + gap, y, width - w - gap, high);
-            Put(cards[2], 0, y + high + gap, w, low); Put(cards[3], w + gap, y + high + gap, width - w - gap, low);
-        }
-
-        public void Redraw() { foreach (ButtonCard c in cards) c.Invalidate(); }
-
-        public void SetAction(ButtonBinding b, string type, string value)
-        {
-            b.Action.Type = type; b.Action.Value = value;
-            Say(b.Name + ": сохранено."
-                + (type != "none" && b.Trigger != null && b.Trigger.Type == "guide" ? " Windows тоже откроет Game Bar, это отключается в Параметры → Игры." : ""));
-            save();
-            Redraw();
-            Changed();
-        }
-
-        public ActionForm Chooser(ButtonBinding b)
-        {
-            return new ActionForm(b, buttons, hub, delegate(string type, string value) { SetAction(b, type, value); }, delegate { save(); Redraw(); }, setDebug);
-        }
-
-        void Choose(ButtonBinding b) { Chooser(b).Show(FindForm()); }
-
-        // Вызывается из потоков, где поймали нажатие.
-        public void Flash(ButtonBinding b) { pressed = b; }
-
-        public void Tick()
-        {
-            ButtonBinding b = pressed;
-            if (b != null) { pressed = null; lit = b; litUntil = DateTime.UtcNow.AddSeconds(1); Redraw(); }
-            else if (lit != null && DateTime.UtcNow > litUntil) { lit = null; Redraw(); }
         }
     }
 }

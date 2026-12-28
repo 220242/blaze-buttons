@@ -11,91 +11,65 @@ using System.Windows.Forms;
 
 namespace BlazeButtons
 {
-    sealed class InputHub : IDisposable
+    sealed class InputHub : IInput, IDisposable
     {
         readonly object gate = new object();
         readonly ChordEngine chords = new ChordEngine();
         readonly HidEngine hids = new HidEngine();
-        readonly ComboEngine combo = new ComboEngine();
         readonly Stopwatch clock = Stopwatch.StartNew();
-        readonly Action<ButtonBinding> fire;
+        readonly List<ButtonBinding> list;
+        readonly Action save;
+        readonly bool live;                    // false: проверки, к Windows не обращаемся
+        Action<ButtonBinding, bool> changed;   // модуль кнопок; null: кнопками никто не занят
         volatile ButtonBinding[] bindings = new ButtonBinding[0];
         Learner learner;
         KeyboardHook hook;
         RawWindow raw;
         readonly List<ManagementEventWatcher> watchers = new List<ManagementEventWatcher>();
 
-        public event Action<bool> PadChanged;   // true = мышь; приходит в потоке окна
-        readonly PadMode pad = new PadMode();
-        public event Action<int> ModeChanged;   // приходит из потока WMI
+        public event Action<string, byte[]> Report;
+        public event Action<string, IDictionary<string, string>> Wmi;
+        public Action<ButtonBinding, ButtonSetup> Chooser;
 
-        public InputHub(Action<ButtonBinding> fire) { this.fire = fire; }
+        public InputHub(List<ButtonBinding> buttons, Action saveConfig, bool real) { list = buttons; save = saveConfig; live = real; }
 
-        ButtonBinding Find(string id) { foreach (ButtonBinding b in bindings) if (b.Id == id) return b; return null; }
+        public IList<ButtonBinding> List { get { return list; } }
+        public void Save() { save(); }
+        public void Run(ButtonBinding b) { Actions.Run(b, this); }
+        public void Choose(ButtonBinding b, ButtonSetup setup) { Chooser(b, setup); }
 
-        bool ComboOn()
+        void Fire(ButtonBinding b, bool down)
         {
-            ButtonBinding c = Find("combo"), m = Find("more"), k = Find("keyboard");
-            return c != null && c.Action.Type != "none" && m != null && m.Trigger != null && k != null && k.Trigger != null;
+            try { changed(b, down); }
+            catch (Exception e) { Log.Write("ОШИБКА", "Модуль кнопок, " + b.Name + ": " + e); }
         }
 
-        // Без отпускания удержание не отличить, а его видно только у кнопок контроллера.
-        bool HoldOn()
-        {
-            ButtonBinding h = Find("morehold"), m = Find("more");
-            return h != null && h.Action.Type != "none" && m != null && m.Trigger != null && m.Trigger.Type == "hid";
-        }
+        public void SetBindings() { if (changed != null) bindings = list.ToArray(); }
 
-        // «Три точки» и «Клавиатура» проходят через ComboEngine, если назначено сочетание или удержание. Остальные срабатывают сразу.
-        void Emit(ButtonBinding b)
+        public void Start(string wmiClasses, Action<ButtonBinding, bool> what)
         {
-            bool dots = b.Id == "more", both = ComboOn(), hold = HoldOn();
-            if (!(dots && (both || hold)) && !(b.Id == "keyboard" && both)) { fire(b); return; }
-            string id;
-            lock (gate)
-            {
-                long now = clock.ElapsedMilliseconds;
-                combo.Combo = both; combo.Hold = hold;
-                id = dots ? combo.Dots(true, now) : combo.Keyboard(now);
-                // Отпускание видно только у кнопок контроллера.
-                if (dots && b.Trigger.Type != "hid") combo.Dots(false, now);
-            }
-            Log.Write("СОЧЕТАНИЕ", b.Name + (id == null ? ": жду продолжения" : id == "combo" ? ": вместе" : ""));
-            FireId(id);
-            Later(ComboEngine.WaitMs + 20);
-            if (dots && hold) Later(ComboEngine.HoldMs + 20);
-        }
-
-        void FireId(string id)
-        {
-            ButtonBinding b = id == null ? null : Find(id);
-            if (b != null) fire(b);
-        }
-
-        void Later(int ms)
-        {
-            ThreadPool.QueueUserWorkItem(delegate
-            {
-                Thread.Sleep(ms);
-                string id;
-                lock (gate) id = combo.Tick(clock.ElapsedMilliseconds);
-                if (id == "morehold") Log.Write("СОЧЕТАНИЕ", "Три точки: удержание");
-                FireId(id);
-            });
-        }
-
-        public void SetBindings(IEnumerable<ButtonBinding> b) { bindings = new List<ButtonBinding>(b).ToArray(); }
-
-        public void Start()
-        {
-            hook = new KeyboardHook(this);
+            if (changed != null) throw new UserException("кнопками уже управляет другой модуль");
+            changed = what;
+            SetBindings();
+            if (!live) return;
+            Hook();
             // Без HID программа всё равно полезна, поэтому его сбой не останавливает запуск.
             try { raw = new RawWindow(this); }
             catch (Exception e) { Log.Write("ОШИБКА", "Raw Input не запущен: " + e); }
-            ThreadPool.QueueUserWorkItem(delegate { StartWmi(); });
+            if (wmiClasses != null) ThreadPool.QueueUserWorkItem(delegate { StartWmi(new Regex(wmiClasses, RegexOptions.IgnoreCase)); });
             Thread guide = new Thread(WatchGuide);
             guide.IsBackground = true;
             guide.Start();
+        }
+
+        void Hook() { if (live && hook == null) hook = new KeyboardHook(this); }
+
+        // Модуль забирает клавиши себе, например для записи макроса. Без кнопок перехват нужен только на это время.
+        public void Capture(Func<int, bool, long, bool> take)
+        {
+            capture = take;
+            if (take != null) Hook();
+            else if (changed == null && hook != null) { hook.Dispose(); hook = null; }
         }
 
         void OnGuide(long now)
@@ -106,7 +80,7 @@ namespace BlazeButtons
                 if (learner != null) learner.OnGuide(now);
                 else foreach (ButtonBinding b in bindings) if (b.Trigger != null && b.Trigger.Type == "guide") hit.Add(b);
             }
-            foreach (ButtonBinding b in hit) fire(b);
+            foreach (ButtonBinding b in hit) Fire(b, true);
         }
 
         void WatchGuide()
@@ -169,12 +143,12 @@ namespace BlazeButtons
                     + (hit != null ? ", запускаю действие по запасному пути" : ""));
                 rawKey = 0;
                 hook.Reinstall();
-                if (hit != null) fire(hit);
+                if (hit != null) Fire(hit, true);
             };
             t.Start();
         }
 
-        public Func<int, bool, long, bool> Capture;   // модуль забирает клавиши себе, например для записи макроса
+        volatile Func<int, bool, long, bool> capture;
 
         public int[] HeldModKeys() { lock (gate) return chords.HeldModKeys(); }
 
@@ -184,7 +158,7 @@ namespace BlazeButtons
             KeyDecision d;
             bool learning;
             Interlocked.Exchange(ref lastHookKey, clock.ElapsedMilliseconds);
-            Func<int, bool, long, bool> take = Capture;
+            Func<int, bool, long, bool> take = capture;
             if (take != null && take(vk, down, clock.ElapsedMilliseconds)) return true;
             lock (gate)
             {
@@ -205,28 +179,19 @@ namespace BlazeButtons
             {
                 // Пустая клавиша не даёт меню «Пуск» открыться после отпускания Win.
                 if ((d.Held & (Mods.Win | Mods.Alt)) != 0) Native.Send(Native.Key(0xE8, false), Native.Key(0xE8, true));
-                fire(d.Fire);
+                Fire(d.Fire, true);
             }
             return d.Swallow;
         }
 
         void OnReport(string device, bool learnable, byte[] report)
         {
-            if (pad.OnReport(device, report, clock.ElapsedMilliseconds))
-            {
-                System.Windows.Forms.Timer t = new System.Windows.Forms.Timer();
-                t.Interval = 300;
-                t.Tick += delegate
-                {
-                    t.Dispose();
-                    Log.Write("СТИКИ", (pad.Mouse ? "мышь" : "геймпад") + ", байты режима:" + pad.TakeTrace());
-                    if (PadChanged != null) PadChanged(pad.Mouse);
-                };
-                t.Start();
-            }
+            Action<string, byte[]> see = Report;
+            if (see != null)
+                try { see(device, report); }
+                catch (Exception e) { Log.Write("ОШИБКА", "Модуль, отчёт HID: " + e); }
             List<ButtonBinding> hit;
-            bool released;
-            string after = null;
+            ButtonBinding[] up;
             lock (gate)
             {
                 long now = clock.ElapsedMilliseconds;
@@ -235,23 +200,19 @@ namespace BlazeButtons
                     if (learnable) learner.OnReport(device, report, now);
                     return;
                 }
-                bool was = hids.Pressed("more");
                 hit = hids.OnReport(device, report, bindings);
-                released = was && !hids.Pressed("more");
-                if (released) after = combo.Dots(false, now);
+                up = hids.Up.ToArray();
             }
-            foreach (ButtonBinding b in hit) Emit(b);
-            if (!released || !(ComboOn() || HoldOn())) return;
-            FireId(after);
-            Later(ComboEngine.WaitMs + 20);
+            foreach (ButtonBinding b in hit) Fire(b, true);
+            foreach (ButtonBinding b in up) Fire(b, false);
         }
 
-        void StartWmi()
+        void StartWmi(Regex wanted)
         {
             try
             {
                 using (ManagementObjectSearcher s = new ManagementObjectSearcher("root\\CIMV2",
-                    "SELECT Name, DeviceID, Status FROM Win32_PnPEntity WHERE Name LIKE '%Acer%' OR DeviceID LIKE 'HID\\\\%' OR DeviceID LIKE 'ACPI\\\\ACR%' OR DeviceID LIKE 'ACPI\\\\PNP0C14%'"))
+                    "SELECT Name, DeviceID, Status FROM Win32_PnPEntity WHERE DeviceID LIKE 'HID\\\\%' OR DeviceID LIKE 'SWD\\\\COMPUTER%' OR DeviceID LIKE 'ACPI\\\\PNP0C14%'"))
                     foreach (ManagementBaseObject o in s.Get())
                         Log.Write("УСТР-ВО", o["Name"] + " | " + o["DeviceID"] + " | " + o["Status"]);
             }
@@ -265,10 +226,10 @@ namespace BlazeButtons
             }
             catch (Exception e) { Log.Write("WMI", "Список событий недоступен: " + e.Message); }
             Log.Write("WMI", "Классы событий: " + string.Join(", ", all.ToArray()));
-            DescribeAcer();
+            Describe(wanted);
             foreach (string cls in all)
             {
-                if (!Regex.IsMatch(cls, "Acer|APGe|Gaming|Hot_?Key|Handheld|WMID|^IP3", RegexOptions.IgnoreCase)) continue;
+                if (!wanted.IsMatch(cls)) continue;
                 string name = cls;
                 ManagementEventWatcher w = new ManagementEventWatcher("root\\WMI", "SELECT * FROM " + name);
                 w.EventArrived += delegate(object o, EventArrivedEventArgs a) { OnWmi(name, a.NewEvent); };
@@ -287,7 +248,7 @@ namespace BlazeButtons
         }
 
         // Только имена классов, полей и методов: методы не вызываем, их действие неизвестно.
-        static void DescribeAcer()
+        static void Describe(Regex wanted)
         {
             try
             {
@@ -295,7 +256,7 @@ namespace BlazeButtons
                     foreach (ManagementBaseObject o in s.Get())
                     {
                         ManagementClass c = o as ManagementClass;
-                        if (c == null || !Regex.IsMatch(c.ClassPath.ClassName, "^IP3|Acer|RWEC", RegexOptions.IgnoreCase)) continue;
+                        if (c == null || !wanted.IsMatch(c.ClassPath.ClassName)) continue;
                         StringBuilder t = new StringBuilder(c.ClassPath.ClassName + ": поля");
                         foreach (PropertyData p in c.Properties) t.Append(' ').Append(p.Name);
                         t.Append("; методы");
@@ -303,7 +264,7 @@ namespace BlazeButtons
                         Log.Write("WMI", t.ToString());
                     }
             }
-            catch (Exception e) { Log.Write("WMI", "Классы Acer не прочитаны: " + e.Message); }
+            catch (Exception e) { Log.Write("WMI", "Классы не прочитаны: " + e.Message); }
         }
 
         void OnWmi(string cls, ManagementBaseObject ev)
@@ -319,16 +280,17 @@ namespace BlazeButtons
                 text.Append(' ').Append(p.Name).Append('=').Append(v);
             }
             Log.Dbg("WMI", cls + text);
-            int mode = PerfMode.FromEvent(cls, props);
-            Action<int> changed = ModeChanged;
-            if (mode != 0 && changed != null) changed(mode);
+            Action<string, IDictionary<string, string>> see = Wmi;
+            if (see != null)
+                try { see(cls, props); }
+                catch (Exception e) { Log.Write("ОШИБКА", "Модуль, событие WMI: " + e); }
             List<ButtonBinding> hit = new List<ButtonBinding>();
             lock (gate)
             {
                 if (learner != null) learner.OnWmi(cls, props, clock.ElapsedMilliseconds);
                 else foreach (ButtonBinding b in bindings) if (WmiMatch.Matches(b.Trigger, cls, props)) hit.Add(b);
             }
-            foreach (ButtonBinding b in hit) Emit(b);
+            foreach (ButtonBinding b in hit) Fire(b, true);
         }
 
         public void Dispose()
@@ -502,7 +464,7 @@ namespace BlazeButtons
                 int at = (int)HeaderSize;
                 if (d.Type == 1)
                 {
-                    // Имя устройства помогает отличить кнопки консоли от внешней клавиатуры.
+                    // Имя устройства помогает отличить кнопки устройства от внешней клавиатуры.
                     int vk = BitConverter.ToUInt16(b, at + 6);
                     bool down = (b[at + 2] & 1) == 0;
                     if (vk == 0x5B) rawWin = down;

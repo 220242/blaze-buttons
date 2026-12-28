@@ -1,4 +1,5 @@
 using System;
+using BlazeButtons.Blaze7;
 using System.Drawing;
 using System.Collections.Generic;
 using System.IO;
@@ -111,7 +112,7 @@ namespace BlazeButtons
             RowTests();
             // Настройки 3.5 и 3.6.
             System.Web.Script.Serialization.JavaScriptSerializer js = new System.Web.Script.Serialization.JavaScriptSerializer();
-            Config was = Config.Default(); was.Monitor = js.Deserialize<MonitorSettings>("{\"Style\":5,\"Column\":true,\"Size\":100,\"Back\":85,\"DeckBack\":25,\"Font\":\"Segoe UI*\",\"Items\":[{\"Id\":\"clock\",\"On\":true},{\"Id\":\"fps\",\"On\":false}],\"Presets\":[{\"Style\":0},{\"Style\":1},{\"Style\":2,\"InCycle\":true},{\"Style\":3},{\"Style\":4}]}");
+            Config was = Blazed(Config.Default()); was.Monitor = js.Deserialize<MonitorSettings>("{\"Style\":5,\"Column\":true,\"Size\":100,\"Back\":85,\"DeckBack\":25,\"Font\":\"Segoe UI*\",\"Items\":[{\"Id\":\"clock\",\"On\":true},{\"Id\":\"fps\",\"On\":false}],\"Presets\":[{\"Style\":0},{\"Style\":1},{\"Style\":2,\"InCycle\":true},{\"Style\":3},{\"Style\":4}]}");
             was.Monitor.Repair(); MonitorSettings o35 = was.Monitor;
             Check(o35.Deck && o35.FpsLabel && o35.Back == 25 && o35.Colors == MonitorLook.DeckScheme && o35.Items[0].Id == "clock" && !o35.Shows("fps") && !o35.Shows("npu"), "настройки 3.5: свой пресет");
             Check(o35.Presets[2].Rows("top-left").Count == 1 && o35.Presets[2].Shows("graph") && !o35.Presets[2].Shows("api") && o35.Presets[2].Name == "Deck 2" && o35.Presets[4].Rows("top-left").Count > 8, "настройки 3.5: уровни стали обычными пресетами");
@@ -125,7 +126,7 @@ namespace BlazeButtons
             for (int k = 0; k < 7; k++) { y.Step(); way += y.On ? y.Current.ToString() : "-"; }
             Check(way == "01234-0", "цикл кнопки: " + way);
             y.Size = 130; y.Select(3); y.InCycle = false; y.Select(0);
-            Config saved = Config.Default(); saved.Monitor = y;
+            Config saved = Blazed(Config.Default()); saved.Monitor = y;
             string json = saved.ToJson(); MonitorSettings z = Config.FromJson(json).Monitor;
             Check(z.Size == 130 && !z.Preset(3).InCycle && z.Preset(3).Name == "Deck 2" && z.Current == 0, "пресеты сохраняются");
             way = ""; z.On = false; for (int k = 0; k < 5; k++) { z.Step(); way += z.On ? z.Current.ToString() : "-"; }
@@ -143,7 +144,7 @@ namespace BlazeButtons
                 for (int k = 201; k < 500; k++) q.Add(7, 1, false, t0 + k * Sec / 50 + off, t0 + k * Sec / 50);
                 Check(Math.Abs(q.Fps(7, t0 + 10 * Sec) - 50) < 1 && q.Fps(7, t0 + 14 * Sec) == 0, "сдвиг меток " + off / Sec + " с: " + q.Fps(7, t0 + 10 * Sec));
             }
-            Check(Config.Default().LowBattery == 20, "предупреждение включено и без файла настроек");
+            Check(Blazed(Config.Default()).LowBattery == 20, "предупреждение включено и без файла настроек");
             BatteryWatch bw = new BatteryWatch();
             DateTime d0 = new DateTime(2026, 12, 28);
             bw.Feed(48, 48, 0, d0); Check(double.IsNaN(bw.Minutes) && bw.Percent == 100 && BatteryWatch.Clock(bw.Minutes) == "–", "батарея полна, времени нет");
@@ -219,7 +220,7 @@ namespace BlazeButtons
             n.ConsoleMode = 2; n.ConsoleName = "Турбо"; n.WindowsMode = 4;
             Check(Metric.Find("conmode").Text(n).Value == "Турбо" && Metric.Find("winmode").Text(n).Value == "Максимум", "режимы");
             MonitorSettings all = new MonitorSettings(); all.Repair();
-            Check(!all.Shows("npu") && !all.Shows("limit") && all.Shows("conmode") && all.Shows("batrate"), "НПУ выключен по умолчанию");
+            Check(!all.Shows("npu") && !all.Shows("limit") && !all.Shows("conmode") && all.Shows("batrate"), "НПУ выключен по умолчанию");
             foreach (MonitorItem i in all.Items) i.On = true;
             foreach (int k in new int[] { 0, 1 })
             {
@@ -353,7 +354,7 @@ namespace BlazeButtons
             runs.Add(r); BenchStore.Save(f, runs); BenchStore.Save(f, runs);
             Check(BenchStore.Load(f, delegate { }).Count == 1 && BenchStore.Load(f, delegate { })[0].Fps == r.Fps, "замеры сохраняются");
             File.Delete(f);
-            Check(Config.FromJson("{\"Buttons\":[{\"Id\":\"game\"}]}").Monitor == null && Config.Default().Monitor.Corner == "top-left", "настройки монитора");
+            Check(Config.FromJson("{\"Buttons\":[{\"Id\":\"game\"}]}").Monitor == null && Blazed(Config.Default()).Monitor.Corner == "top-left", "настройки монитора");
         }
 
         static void TuningTests()
@@ -393,10 +394,10 @@ namespace BlazeButtons
             t.Presets.RemoveAt(2); t.Presets[0].Name = "  "; t.Presets[0].SustainedW = 500; t.Presets[0].Undervolt = 99; t.Repair();
             Check(t.LastPreset == 1 && t.Presets[0].Name == "Пресет 1" && t.Presets[0].SustainedW == 40 && t.Presets[0].PeakW == 40 && t.Presets[0].Undervolt == 20, "границы пресетов");
             string pf = Path.GetTempFileName(), pp;
-            Config pc = Config.Default(); pc.Buttons[2].Action.Type = "none"; pc.Buttons.RemoveAt(6); pc.Buttons.RemoveAt(3); pc.Save(pf);
-            pc = Config.Load(pf, out pp);
+            Config pc = Blazed(Config.Default()); pc.Buttons[2].Action.Type = "none"; pc.Buttons.RemoveAt(6); pc.Buttons.RemoveAt(3); pc.Save(pf);
+            pc = Blazed(Config.Load(pf, out pp));
             Check(pp == null && pc.Buttons[2].Action.Type == "none" && pc.Buttons[3].Id == "morehold" && pc.Buttons[3].Action.Type == "none" && pc.Buttons[6].Id == "combo" && pc.Buttons[6].Action.Type == "preset", "сочетание получает пресеты");
-            pc.Buttons[6].Action.Type = "none"; pc.Save(pf); pc = Config.Load(pf, out pp); File.Delete(pf);
+            pc.Buttons[6].Action.Type = "none"; pc.Save(pf); pc = Blazed(Config.Load(pf, out pp)); File.Delete(pf);
             Check(pc.Buttons[6].Action.Type == "none", "выбор пользователя не меняется");
             ComboEngine ce = new ComboEngine();
             Check(ce.Dots(true, 0) == null && ce.Keyboard(100) == "combo" && ce.Dots(false, 200) == null && ce.Tick(900) == null, "сочетание: три точки раньше");
@@ -510,10 +511,13 @@ namespace BlazeButtons
             return r;
         }
 
+        // Программа сама кнопок не знает, их добавляет модуль.
+        static Config Blazed(Config c) { Blaze.Repair(c.Buttons); return c; }
+
         static int Main()
         {
             if (Environment.GetCommandLineArgs().Length > 1) return 0;   // так программа читает настройки AMD: запускает саму себя
-            List<ButtonBinding> b = Config.Default().Buttons;
+            List<ButtonBinding> b = Blazed(Config.Default()).Buttons;
             // Кнопка: Win и D почти одновременно
             ChordEngine e = new ChordEngine();
             Check(!e.OnKey(0x5B, true, 1000, b).Swallow, "Win проходит");
@@ -562,7 +566,7 @@ namespace BlazeButtons
             // Настоящие отчёты Blaze 7 из журнала: контроллер до нажатия молчит
             const string pad = "VID_2F24&PID_0135&MI_03|FF00:0001";
             byte[] idle = Pad(0, 0), dots = Pad(0, 1);
-            Config def = Config.Default();
+            Config def = Blazed(Config.Default());
             string[] ids = { "more" };
             byte[][] presses = { dots };
             for (int i = 0; i < 1; i++)
@@ -590,12 +594,12 @@ namespace BlazeButtons
                 string wantId = code == "38" ? "keyboard" : "mode";
                 Check(m.Count == 1 && m[0].Id == wantId, "WMI " + code);
                 l = new Learner(0, 0); l.OnWmi("IP3_WMIEvent", ev, 1);
-                Check(Config.Complete(l.Result(600)).Describe() == m[0].Trigger.Describe(), "запись WMI " + code);
+                Check(Blaze.Complete(l.Result(600)).Describe() == m[0].Trigger.Describe(), "запись WMI " + code);
             }
             Dictionary<string, string> pe = new Dictionary<string, string>(); pe["EventDetail"] = "01-13-00-00-00-00-00-00";
-            Check(PerfMode.FromEvent("IP3_WMIEvent", pe) == 0x13 && PerfMode.FromEvent("Other", pe) == 0, "режим из события");
+            Check(Blaze.Mode("IP3_WMIEvent", pe) == 0x13 && Blaze.Mode("Other", pe) == 0, "режим из события");
             pe["EventDetail"] = "01-38-00-00-00-00-00-00";
-            Check(PerfMode.FromEvent("IP3_WMIEvent", pe) == 0 && PerfMode.Index(0) == -1 && PerfMode.Index(0x12) == 1, "клавиатура не режим");
+            Check(Blaze.Mode("IP3_WMIEvent", pe) == 0 && PerfMode.Index(0) == -1 && PerfMode.Index(0x12) == 1, "клавиатура не режим");
             // Настоящая последовательность: после перехода в режим мыши отпускания (2:00) нет
             PadMode pm = new PadMode();
             byte[] st = Pad(0, 0); st[0] = 3; byte[] st2 = Pad(0, 2); st2[0] = 3; byte[] st6 = Pad(0, 6); st6[0] = 3;
@@ -615,18 +619,18 @@ namespace BlazeButtons
             os.PadNotes = null; os.Corner = "x"; os.Show = null; os.Names = new string[] { "А", "" , null }; os.Repair();
             Check(os.PadNotes == true && os.Corner == "top-right" && os.Show == "switch" && os.Names[0] == "А" && os.Names[1] == "Сбалансированный", "настройки оверлея");
             string nf = Path.GetTempFileName(), np; File.WriteAllText(nf, "{\"Buttons\":[{\"Id\":\"game\"}]}");
-            Check(Config.Load(nf, out np).Overlay.Names.Length == 3 && np == null && Config.Load(nf, out np).Buttons[1].Id == "gamehold" && Config.Load(nf, out np).Buttons.Count == 7, "настройки без оверлея"); File.Delete(nf);
+            Check(Blazed(Config.Load(nf, out np)).Overlay.Names.Length == 3 && np == null && Blazed(Config.Load(nf, out np)).Buttons[1].Id == "gamehold" && Blazed(Config.Load(nf, out np)).Buttons.Count == 7, "настройки без оверлея"); File.Delete(nf);
             Check(def.Buttons[4].Trigger.Describe() != def.Buttons[5].Trigger.Describe(), "режим и клавиатура различаются");
             Check(ChordEngine.FindMissed(0x44, 11, def.Buttons).Id == "game" && ChordEngine.FindMissed(0x44, 120, def.Buttons) == null
                 && ChordEngine.FindMissed(0x45, 5, def.Buttons) == null && ChordEngine.FindMissed(0, 0, def.Buttons) == null, "запасной путь");
 
             // Файл версии 1.0 с неверным сигналом
             string old = Path.Combine(Path.GetTempPath(), "bb-old-" + Guid.NewGuid() + ".json"), oldProblem;
-            Config oc = Config.Default();
+            Config oc = Blazed(Config.Default());
             Trigger bad = new Trigger(); bad.Type = "hid"; bad.Device = pad; bad.ReportId = 2; bad.Index = 1; bad.Mask = 0xFF; bad.Value = 0x80;
             oc.Buttons[2].Trigger = bad; oc.Buttons[2].Action.Value = "Alt+Tab"; oc.Buttons[4].Trigger = null;
             Trigger guess = new Trigger(); guess.Type = "hid"; guess.Device = pad; guess.ReportId = 2; guess.Index = 8; guess.Mask = 4; guess.Value = 4; oc.Buttons[5].Trigger = guess;
-            oc.Save(old); oc = Config.Load(old, out oldProblem); File.Delete(old);
+            oc.Save(old); oc = Blazed(Config.Load(old, out oldProblem)); File.Delete(old);
             Check(oldProblem == null && oc.Buttons[2].Trigger.Index == 9 && oc.Buttons[2].Trigger.Mask == 1 && oc.Buttons[2].Action.Value == "Alt+Tab"
                 && oc.Buttons[4].Trigger.Type == "wmi" && oc.Buttons[5].Trigger.Type == "wmi", "исправление старых настроек");
             Check(DeviceInfo.Wear(50000, 45000) == "10%" && DeviceInfo.Wear(50000, 51000) == "0%" && DeviceInfo.Wear(0, 5) == "неизвестно", "износ батареи");
@@ -668,10 +672,10 @@ namespace BlazeButtons
 
             // Файл настроек
             string f = Path.Combine(Path.GetTempPath(), "bb-" + Guid.NewGuid() + ".json"), problem;
-            Config c = Config.Default(); c.Buttons[2].Trigger = hb.Trigger; c.Save(f); c.Buttons[0].Action.Value = "C:\\Игры\\a.exe"; c.Save(f);
-            Config c2 = Config.Load(f, out problem);
+            Config c = Blazed(Config.Default()); c.Buttons[2].Trigger = hb.Trigger; c.Save(f); c.Buttons[0].Action.Value = "C:\\Игры\\a.exe"; c.Save(f);
+            Config c2 = Blazed(Config.Load(f, out problem));
             Check(problem == null && c2.Buttons.Count == 7 && c2.Buttons[2].Trigger.Mask == 0x20 && c2.Buttons[0].Action.Value == "C:\\Игры\\a.exe" && c2.Buttons[4].Trigger.Type == "wmi", "настройки читаются");
-            File.WriteAllText(f, "{oops"); c2 = Config.Load(f, out problem);
+            File.WriteAllText(f, "{oops"); c2 = Blazed(Config.Load(f, out problem));
             Check(problem != null && c2.Buttons.Count == 7, "повреждённый файл");
             foreach (string x in Directory.GetFiles(Path.GetTempPath(), Path.GetFileName(f) + "*")) File.Delete(x);
 
@@ -688,6 +692,7 @@ namespace BlazeButtons
             SensorTests();
             ScriptTests();
             ModuleTests();
+            ButtonTests();
             UpdateTests();
             Console.WriteLine(passed + " passed, " + failed + " failed");
             return failed == 0 ? 0 : 1;

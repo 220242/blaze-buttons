@@ -74,7 +74,7 @@ namespace BlazeButtons
             new Metric("diskmb", "Скорость диска", "ДИСК", "МБ/с", "0000", false, delegate(Sample s) { return N(s.DiskMB, "0"); }),
             new Metric("netdown", "Сеть: приём", "СЕТЬ", "Мбит/с ↓", "000.0", false, delegate(Sample s) { return N(s.NetDown, "0.0"); }),
             new Metric("netup", "Сеть: отправка", "СЕТЬ", "Мбит/с ↑", "000.0", false, delegate(Sample s) { return N(s.NetUp, "0.0"); }),
-            Word("conmode", "Режим консоли", "", true, delegate(Sample s) { return s.ConsoleMode < 0 ? "–" : s.ConsoleName; }, delegate(Sample s) { return s.ConsoleMode < 0 ? "–" : ConsoleLatin[s.ConsoleMode]; }, null),
+            Word("conmode", "Режим устройства", "", false, delegate(Sample s) { return s.ConsoleMode < 0 ? "–" : s.ConsoleName; }, delegate(Sample s) { return s.ConsoleMode < 0 ? "–" : ConsoleLatin[s.ConsoleMode]; }, null),
             Word("winmode", "Режим питания Windows", "в Windows", true, delegate(Sample s) { return s.WindowsMode < 0 ? "–" : WindowsMode.Names[s.WindowsMode]; }, delegate(Sample s) { return s.WindowsMode < 0 ? "–" : WindowsMode.Latin[s.WindowsMode]; }, null),
             Word("charger", "Откуда питание", "", true, delegate(Sample s) { return Source(s, "От батареи", "Заряжается", "От сети", "Зарядки не хватает"); }, delegate(Sample s) { return Source(s, "Battery", "Charging", "AC", "Weak AC"); }, Weak),
             new Metric("limit", "Предел мощности", "ПИТАНИЕ", "Вт предел", "00", false, delegate(Sample s) { return N(s.LimitW, "0"); }),

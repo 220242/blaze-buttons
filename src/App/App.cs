@@ -11,8 +11,8 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Blaze Buttons")]
-[assembly: AssemblyVersion("5.0.2.0")]
-[assembly: AssemblyFileVersion("5.0.2.0")]
+[assembly: AssemblyVersion("5.1.0.0")]
+[assembly: AssemblyFileVersion("5.1.0.0")]
 
 namespace BlazeButtons
 {
@@ -25,13 +25,13 @@ namespace BlazeButtons
         readonly Panel side = new Panel();
         readonly List<Page> pages = new List<Page>();
         readonly List<NavItem> nav = new List<NavItem>();
-        readonly ButtonsPage buttons;
         readonly DevicePage device;
         readonly SettingsPage options;
         readonly Overlay overlay;
         readonly Monitoring monitor;
         readonly MonitorPage data;
         readonly ModuleLoader loader;
+        readonly ModulesPage modules;
         readonly ConsoleState console;
         readonly long boot;
         readonly bool admin;
@@ -39,6 +39,7 @@ namespace BlazeButtons
         public readonly List<object> Services = new List<object>();   // чем модули делятся друг с другом
         readonly bool live;
         int page = -1;
+        readonly bool fresh;   // настроек ещё не было: программу запустили впервые
         bool loadingInfo, exiting, checking, filling, startHidden;
         DateTime nextBattery = DateTime.MaxValue, nextWatch, nextCheck = DateTime.UtcNow.AddSeconds(30);
         bool updating;
@@ -57,7 +58,9 @@ namespace BlazeButtons
             if (!check) ModuleStore.Split(dir, configPath);
             config = Config.Load(configPath, out problem);
             if (problem != null) Log.Write("ОШИБКА", problem);
-            hub = new InputHub(delegate(ButtonBinding b) { if (buttons != null) buttons.Flash(b); Actions.Run(b, hub); });
+            fresh = !File.Exists(configPath);
+            hub = new InputHub(config.Buttons, Save, live && !check);
+            hub.Chooser = delegate(ButtonBinding b, ButtonSetup s) { new ActionForm(b, s, config.Buttons, hub, delegate(string type, string value) { Assign(b, type, value); }, delegate { Save(); ButtonsChanged(); }, SetDebug).Show(this); };
             boot = live ? Native.BootTime() : 0;
             overlay = new Overlay(config.Overlay);
             console = new ConsoleState(config.Overlay, boot, overlay, Save);
@@ -70,21 +73,19 @@ namespace BlazeButtons
             StartPosition = FormStartPosition.CenterScreen;
             Size = new Size(Math.Min(area.Width, Ui.Px(1180)), Math.Min(area.Height, Ui.Px(700)));
             MinimumSize = Size;
-            WindowState = FormWindowState.Maximized;   // экран консоли маленький
+            WindowState = FormWindowState.Maximized;   // экран бывает маленький
             Icon = MakeIcon();
 
             monitor = new Monitoring(config.Monitor, Save);
             monitor.ConsoleMode = delegate { return console.Mode; };
             monitor.ModeNames = delegate { return config.Overlay.Names; };
-            buttons = new ButtonsPage(config.Buttons, hub, Save, SetDebug);
             device = new DevicePage(LoadInfo, OpenInfo, admin ? null : (Action)delegate { Restart(true, "Устройство"); });
             options = new SettingsPage(delegate { using (Process.Start("explorer.exe", "/select,\"" + Log.FilePath + "\"")) { } }, delegate { exiting = true; Close(); }, CheckNow);
             data = new MonitorPage(config.Monitor, monitor, Save);
             loader = new ModuleLoader(Path.Combine(dir, "modules"), config.Modules);
-            ModulesPage modules = new ModulesPage(loader, Save, delegate { Restart(false, "Модули"); });
+            modules = new ModulesPage(loader, config.Sources, Save, delegate { Restart(false, "Модули"); });
             AddPage(Glyph.Screen, data, false);
             AddPage(Glyph.Device, device, false);
-            AddPage(Glyph.Buttons, buttons, false);
             AddPage(Glyph.Settings, options, false);
             AddPage(Glyph.Modules, modules, false);
             side.BackColor = Ui.Side;
@@ -162,28 +163,24 @@ namespace BlazeButtons
 
             Ui.DarkTitle(this);
             Go(0);
-            hub.PadChanged += delegate(bool mouse) { Later(delegate { console.Pad(mouse); }); };
-            hub.ModeChanged += delegate(int code) { Later(delegate { console.Set(code); }); };
             Log.Line += OnLogLine;
             // Окно уже собрано: модули добавляют свои страницы, действия и показатели.
-            Services.Add(console);
+            Services.Add(console); Services.Add(hub);
             loader.Start(delegate(ModuleFile f) { return new ModuleHost(this, f, dir); });
             foreach (object o in Services) if (o is IPower) monitor.Power = (IPower)o;
             modules.Fresh();
-            buttons.Redraw();
-            hub.SetBindings(config.Buttons);
+            ButtonsChanged();
             if (checking) return;
             if (live)
             {
-                hub.Start();
+                AddNewModules();
                 LoadInfo();
                 ThreadPool.QueueUserWorkItem(delegate { DeviceInfo.Save(InfoPath); });
             }
             timer.Interval = 200;
             timer.Tick += delegate { Tick(); };
             timer.Start();
-            if (problem != null) buttons.Say(problem, Ui.Warn);
-            else buttons.Greet();
+            if (problem != null) data.Say(problem, Ui.Warn);
         }
 
         // Для проверок.
@@ -200,8 +197,8 @@ namespace BlazeButtons
         public Overlay Label { get { return overlay; } }
         public Monitoring Watch { get { return monitor; } }
         public List<ButtonBinding> Buttons { get { return config.Buttons; } }
-        public event Action ButtonsChanged { add { buttons.Changed += value; } remove { buttons.Changed -= value; } }
-        public void Assign(ButtonBinding b, string type, string value) { buttons.SetAction(b, type, value); }
+        public event Action ButtonsChanged = delegate { };
+        public void Assign(ButtonBinding b, string type, string value) { b.Action.Type = type; b.Action.Value = value; Save(); ButtonsChanged(); }
         public void Warn(string text) { pages[Math.Max(0, page)].Say(text, Ui.Accent); }
         public void AddMetric(string id, string title, string group, string unit, Func<string> value) { Metric.Add(id, title, group, unit, value); }
 
@@ -285,7 +282,7 @@ namespace BlazeButtons
 
         void Save()
         {
-            hub.SetBindings(config.Buttons);
+            hub.SetBindings();
             if (checking) return;
             try { config.Save(configPath); }
             catch (Exception e) { pages[Math.Max(0, page)].Say("Настройки не сохранены: " + e.Message, Ui.Accent); Log.Write("ОШИБКА", "Сохранение: " + e); }
@@ -310,7 +307,7 @@ namespace BlazeButtons
             }; }, true);
         }
 
-        // Раз в сутки или по кнопке. Уходит только обычный запрос к GitHub, без сведений о консоли.
+        // Раз в сутки или по кнопке. Уходит только обычный запрос к GitHub, без сведений об устройстве.
         void LookForNew(bool asked)
         {
             nextCheck = DateTime.UtcNow.AddDays(1);
@@ -333,6 +330,46 @@ namespace BlazeButtons
                     if (!asked) tray.ShowBalloonTip(5000, "Blaze Buttons", s, ToolTipIcon.Info);
                 };
             }, asked);
+        }
+
+        // Прежняя версия при обновлении могла не положить модуль, о котором ещё не знала. Скачиваем его сами, один раз.
+        internal void AddNewModules()
+        {
+            List<CatalogItem> own = ModuleLoader.OwnItems(), add = new List<CatalogItem>();
+            if (config.Known == null) config.Known = fresh ? own.ConvertAll(delegate(CatalogItem i) { return i.file; }) : new List<string> { "Macros.dll", "Bench.dll", "Power.dll", "Game.dll", "Menu.dll", "Modes.dll" };
+            foreach (CatalogItem i in own)
+            {
+                if (config.Known.Contains(i.file)) continue;
+                if (loader.Can(i) == "Установить") add.Add(i); else config.Known.Add(i.file);
+            }
+            Save();
+            if (add.Count == 0) return;
+            modules.Say("Скачиваю новые модули этой версии…", Ui.Warn);
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                try
+                {
+                    List<byte[]> got = add.ConvertAll<byte[]>(Updates.Module);
+                    Later(delegate
+                    {
+                        try
+                        {
+                            for (int n = 0; n < add.Count; n++) { loader.Install(add[n].file, got[n]); config.Known.Add(add[n].file); }
+                            Save();
+                            Restart(false, pages[Math.Max(0, page)].Title);
+                        }
+                        catch (Exception e) { NotAdded(e); }
+                    });
+                }
+                catch (Exception e) { Later(delegate { NotAdded(e); }); }
+            });
+        }
+
+        void NotAdded(Exception e)
+        {
+            Log.Write("ОШИБКА", "Новые модули не скачаны: " + (e is UserException ? e.Message : e.ToString()));
+            modules.Say("Новые модули не скачались: " + e.Message + ". Поставьте их в «Каталоге» или перезапустите программу.", Ui.Warn);
+            tray.ShowBalloonTip(5000, "Blaze Buttons", "Не все модули новой версии скачались. Подробнее на странице «Модули».", ToolTipIcon.Warning);
         }
 
         void Online(Func<Action> load, bool asked)
@@ -380,7 +417,6 @@ namespace BlazeButtons
             loader.Tick();
             if (Visible && pages[page] == device && DateTime.UtcNow > nextBattery) LoadBattery();
             if (options.Debug.Checked != Log.Debug) { filling = true; options.Debug.Checked = Log.Debug; filling = false; }
-            buttons.Tick();
         }
 
         void SetDebug(bool on) { Log.SetDebug(on); filling = true; options.Debug.Checked = on; filling = false; }
@@ -400,7 +436,7 @@ namespace BlazeButtons
         // Перезапуск с прежними правами или с правами администратора, затем откроется та же страница.
         public void Restart(bool asAdmin, string title)
         {
-            ProcessStartInfo p = new ProcessStartInfo(Application.ExecutablePath, "--wait --page \"" + title + "\"");
+            ProcessStartInfo p = new ProcessStartInfo(Application.ExecutablePath, "--wait" + (startHidden ? " --tray" : "") + " --page \"" + title + "\"");
             p.UseShellExecute = true; if (asAdmin) p.Verb = "runas";
             try { using (Process.Start(p)) { } }
             catch (System.ComponentModel.Win32Exception) { pages[page].Say("Запуск от администратора отменён.", Ui.Warn); return; }
@@ -435,7 +471,7 @@ namespace BlazeButtons
             {
                 try
                 {
-                    if (n == 0) { Go(0); Shot(Bounds, folder, "page"); Go(3); Shot(Bounds, folder, "settings"); WindowState = FormWindowState.Minimized; overlay.Alert("Батарея 20%, хватит примерно на 35 мин", Ui.Warn); Shot(overlay.Bounds, folder, "battery"); }
+                    if (n == 0) { Go(0); Shot(Bounds, folder, "page"); ShowPage("Настройки"); Shot(Bounds, folder, "settings"); WindowState = FormWindowState.Minimized; overlay.Alert("Батарея 20%, хватит примерно на 35 мин", Ui.Warn); Shot(overlay.Bounds, folder, "battery"); }
                     else if (s.On) foreach (Form w in Application.OpenForms) if (w is MonitorWindow && w.Visible) Shot(w.Bounds, folder, "preset" + (s.Current + 1) + "-" + n);
                     if (n++ < s.Presets.Count + 1) { monitor.Step(); return; }
                 }
@@ -511,7 +547,7 @@ namespace BlazeButtons
         }
     }
 
-    // Режим консоли: код приходит от кнопки «Режим», надписью управляет модуль режимов.
+    // Режим устройства: код сообщает модуль кнопок, надписью управляет модуль режимов.
     class ConsoleState : IConsole
     {
         readonly OverlaySettings settings;
@@ -530,10 +566,11 @@ namespace BlazeButtons
         public bool Sure { get { return sure; } }
         public void Show(bool flash) { label.Modes = true; label.Display(mode, sure, flash); }
         public void Save() { save(); }
-        public void Pad(bool mouse) { PadChanged(mouse); }
+        public void SetPad(bool mouse) { PadChanged(mouse); }
 
-        public void Set(int code)
+        public void SetMode(int code)
         {
+            if (PerfMode.Index(code) < 0) return;
             Log.Write("РЕЖИМ", code.ToString("X2") + " " + settings.Names[PerfMode.Index(code)]);
             mode = code; sure = true;
             settings.LastCode = code; settings.LastBoot = boot;

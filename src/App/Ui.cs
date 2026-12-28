@@ -19,7 +19,7 @@ namespace BlazeButtons
         public static float K = 1;
         static readonly Dictionary<int, Font> fonts = new Dictionary<int, Font>();
 
-        // Масштаб Windows, но не крупнее, чем помещается: экран консоли маленький, а окно не должно прокручиваться.
+        // Масштаб Windows, но не крупнее, чем помещается: экран бывает маленький, а окно не должно прокручиваться.
         public static void Setup(float dpi, Size area)
         {
             K = Math.Max(0.6f, Math.Min(dpi / 96f, Math.Min(area.Width / 1180f, area.Height / 660f)));
@@ -352,7 +352,7 @@ namespace BlazeButtons
     public class NavItem : Widget
     {
         readonly Glyph icon;
-        public bool On, Minor;   // Minor: вкладка только для этой консоли, помельче
+        public bool On, Minor;   // Minor: вкладка модуля, помельче
         public NavItem(string text, Glyph i, Action click) { Text = text; icon = i; Click += delegate { click(); }; }
 
         protected override void Draw(Graphics g)
@@ -480,10 +480,14 @@ namespace BlazeButtons
             Controls.Add(Body);
             ClientSize = new Size(w, h);
             using (GraphicsPath p = Ui.Round(new RectangleF(0, 0, w, h), Ui.Px(16))) Region = new Region(p);
-            Caption t = new Caption(title, 22, true, Ui.Text, false);
-            t.SetBounds(Ui.Px(24), Ui.Px(18), w - Ui.Px(48), Ui.Px(36));
+            int th = TitleHeight(title, w);
+            Caption t = new Caption(title, 22, true, Ui.Text, th > Ui.Px(36));
+            t.SetBounds(Ui.Px(24), Ui.Px(18), w - Ui.Px(48), th);
             Body.Controls.Add(t);
         }
+
+        // Длинный заголовок переносится на следующую строку.
+        static int TitleHeight(string title, int w) { return Math.Max(Ui.Px(36), Ui.Height(title, Ui.Font(22, true), w - Ui.Px(48)) + Ui.Px(2)); }
 
         public readonly Card Body;
         protected override void OnKeyDown(KeyEventArgs e) { base.OnKeyDown(e); if (e.KeyCode == Keys.Escape) DialogResult = DialogResult.Cancel; }
@@ -502,7 +506,7 @@ namespace BlazeButtons
         public static int Pick(IWin32Window owner, string title, IList<string> items, int current)
         {
             int m = Ui.Px(24), rows = (items.Count + 1) / 2, gap = Ui.Px(rows > 8 ? 8 : 10), iw = Ui.Px(330), ih = Ui.Px(rows > 8 ? 44 : 50), result = -1;
-            int w = 2 * m + 2 * iw + gap, y0 = Ui.Px(66), h = y0 + rows * (ih + gap) + Ui.Px(48) + m;
+            int w = 2 * m + 2 * iw + gap, y0 = Ui.Px(30) + TitleHeight(title, w), h = y0 + rows * (ih + gap) + Ui.Px(48) + m;
             using (Sheet f = new Sheet(title, w, h))
             {
                 for (int i = 0; i < items.Count; i++)

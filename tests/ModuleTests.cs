@@ -1,5 +1,6 @@
 // Загрузка модулей, перенос настроек из прежних версий и главное окно с настоящими модулями.
 using System;
+using BlazeButtons.Blaze7;
 using System.Collections.Generic;
 using System.IO;
 using System.Windows.Forms;
@@ -35,8 +36,8 @@ namespace BlazeButtons
             // Свои модули узнаются по вшитым контрольным суммам, чужие выключены, пока их не разрешат.
             List<ModuleChoice> choices = new List<ModuleChoice>();
             ModuleLoader l = new ModuleLoader(mods, choices);
-            Check(l.Files.Count == 8 && l.Files.FindAll(delegate(ModuleFile f) { return f.Own && f.Want; }).Count == 6, "свои модули включены: " + l.Files.Count);
-            Check(l.Files[0].File == "Macros.dll" && l.Files[2].File == "Power.dll" && l.Files[5].File == "Modes.dll", "порядок модулей");
+            Check(l.Files.Count == 9 && l.Files.FindAll(delegate(ModuleFile f) { return f.Own && f.Want; }).Count == 7, "свои модули включены: " + l.Files.Count);
+            Check(l.Files[0].File == "Buttons.dll" && l.Files[3].File == "Power.dll" && l.Files[6].File == "Modes.dll", "порядок модулей");
             Check(Named(l, "Macros.dll").Name == "Макросы" && Named(l, "Macros.dll").Version == Updates.Current + ".0" && Named(l, "Macros.dll").Author == "Blaze Buttons", "сведения о модуле: " + Named(l, "Macros.dll").Name);
             ModuleFile broken = Named(l, "Broken.dll"), junk = Named(l, "Junk.dll");
             Check(!broken.Own && !broken.Want && !junk.Want, "сторонние выключены");
@@ -55,7 +56,7 @@ namespace BlazeButtons
 
             // Настройки 4.1 раскладываются по модулям.
             Dictionary<string, object> c = new Dictionary<string, object>();
-            c["Buttons"] = Config.Default().Buttons;
+            c["Buttons"] = Blazed(Config.Default()).Buttons;
             TuningSettings t = new TuningSettings(); t.Repair(); t.Presets[0].Name = "Мой";
             c["Tuning"] = t; c["Macros"] = new Macro[] { Macro.New("Старый", 0, new MacroStep("keys", "F5", 0)) };
             Dictionary<string, object> mon = new Dictionary<string, object>(); mon["TargetFps"] = 55; c["Monitor"] = mon;
@@ -83,7 +84,7 @@ namespace BlazeButtons
             Application.ThreadException += delegate(object o, System.Threading.ThreadExceptionEventArgs e) { Check(false, "ошибка в окне: " + e.Exception); };
             MainForm form = new MainForm(home, false, false, false);
             form.Show(); Application.DoEvents();
-            Check(form.Titles == "Оверлей|Устройство|Кнопки|Настройки|Модули|Макросы|Замеры|Мощность|Игра|Режимы", "страницы: " + form.Titles);
+            Check(form.Titles == "Оверлей|Устройство|Настройки|Модули|Кнопки|Макросы|Замеры|Мощность|Игра|Режимы", "страницы: " + form.Titles);
             Check(form.Failed.IndexOf("Junk.dll") >= 0 && form.Failed.IndexOf("Broken") < 0 && form.Failed.IndexOf("Macros") < 0 && form.Failed.Split('|').Length == 1, "сбоит только испорченный файл: " + form.Failed);
             foreach (string type in new string[] { "monitor", "bench", "preset", "auto", "menu", "broken" }) Check(ActionBook.Program().Exists(delegate(ActionItem i) { return i.Type == type; }), "действие " + type);
             Check(ActionBook.Name("preset", "") == "Следующий пресет мощности" && ActionBook.Name("macro", js.Serialize(0)) == "Уже удалено" && ActionBook.Name("нет", "") == "Нужен выключенный модуль", "названия действий");
@@ -91,6 +92,11 @@ namespace BlazeButtons
             foreach (string title in form.Titles.Split('|')) { form.ShowPage(title); for (int i = 0; i < 3; i++) { Application.DoEvents(); System.Threading.Thread.Sleep(70); } }
             Check(BrokenModule.Ticks == 0, "модуль загружен отдельно от проверок");
             Check(form.Failed.Split('|').Length == 1, "после обхода страниц ошибок нет: " + form.Failed);
+            Check(form.Buttons.Count == 7 && form.Buttons[0].Id == "game", "модуль дал программе кнопки");
+            int seen = 0; form.ButtonsChanged += delegate { seen++; };
+            form.Assign(form.Buttons[0], "osk", "");
+            Check(seen == 1 && Config.Load(config, out problem).Buttons[0].Action.Type == "osk" && Config.Load(config, out problem).Known == null, "назначение сохраняется");
+            Check(Why(delegate { form.Hub.Start(null, delegate { }); }).Contains("другой модуль"), "кнопками управляет один модуль");
             form.Quit();
             Application.DoEvents();
             try { Directory.Delete(home, true); } catch (IOException) { }

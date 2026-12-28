@@ -407,7 +407,7 @@ namespace BlazeButtons
             Chip rename = new Chip("", delegate { string n = Sheet.Ask(this, "Название пресета", s.Name, 20); if (!string.IsNullOrEmpty(n)) Do(delegate { s.Name = n; }); });
             refresh.Add(delegate { rename.Text = s.Name; });
             b.Add("Название", 44, 3, rename);
-            b.Add("Кнопка", 44, 0, Set("Листать этот пресет кнопкой консоли", delegate { s.InCycle = !s.InCycle; }, delegate { return s.InCycle; }));
+            b.Add("Кнопка", 44, 0, Set("Листать этот пресет кнопкой", delegate { s.InCycle = !s.InCycle; }, delegate { return s.InCycle; }));
             chips = new List<Control>();
             for (int i = 0; i < MonitorPreset.Templates.Length; i++) { int n = i; chips.Add(Set(MonitorPreset.Templates[i], delegate { s.Fill(n); canvas.Selected = null; }, null)); }
             b.Add("Начать с набора", 44, 3, chips.ToArray());
