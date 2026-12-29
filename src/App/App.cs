@@ -23,6 +23,7 @@ namespace BlazeButtons
         readonly Config config;
         readonly InputHub hub;
         readonly Panel side = new Panel();
+        readonly Btn elevate;   // запуск от администратора, если прав ещё нет
         readonly List<Page> pages = new List<Page>();
         readonly List<NavItem> nav = new List<NavItem>();
         readonly DevicePage device;
@@ -97,13 +98,18 @@ namespace BlazeButtons
             Caption name = new Caption("Blaze Buttons", 21, true, Ui.Text, false), version = new Caption("версия " + Assembly.GetExecutingAssembly().GetName().Version.ToString(3) + (admin ? "\nот администратора" : ""), 13, false, Ui.Faint, true);
             Caption own = new Caption("Из модулей", 13, true, Ui.Faint, false);
             side.Controls.Add(name); side.Controls.Add(version); side.Controls.Add(own);
+            if (!admin)
+            {
+                elevate = new Btn("Запуск от админа", Look.Normal, delegate { Restart(true, pages[page].Title); });
+                side.Controls.Add(elevate);
+            }
             side.Layout += delegate
             {
                 int m = Ui.Px(14), w = side.Width - 2 * m;
                 name.SetBounds(m + Ui.Px(12), Ui.Px(18), w - Ui.Px(12), Ui.Px(36));
                 int y = Ui.Px(72);
                 // Модулей может быть много: тогда строки становятся ниже, чтобы все поместились.
-                int least = 0, room = side.Height - Ui.Px(60);
+                int least = 0, room = side.Height - Ui.Px(admin ? 60 : 98);
                 foreach (NavItem n in nav) least += Ui.Px(n.Minor ? 50 : 58);
                 double k = Math.Min(1, (room - y - Ui.Px(42)) / (double)Math.Max(1, least));
                 bool minor = false;
@@ -114,7 +120,8 @@ namespace BlazeButtons
                     y += (int)(Ui.Px(n.Minor ? 50 : 58) * k);
                 }
                 own.Visible = minor;
-                version.SetBounds(m + Ui.Px(12), side.Height - Ui.Px(56), w, Ui.Px(42));
+                version.SetBounds(m + Ui.Px(12), side.Height - Ui.Px(admin ? 56 : 32), w, Ui.Px(admin ? 42 : 22));
+                if (elevate != null) elevate.SetBounds(m, side.Height - Ui.Px(88), w, Ui.Px(46));
             };
             Controls.Add(side);
 
@@ -202,6 +209,7 @@ namespace BlazeButtons
 
         // Для проверок.
         internal string Titles { get { return string.Join("|", pages.ConvertAll(delegate(Page p) { return p.Title; }).ToArray()); } }
+        internal Btn Elevate { get { return elevate; } }
         internal string Opened { get { return pages[page].Title; } }
         internal string Failed { get { return string.Join("|", loader.Files.FindAll(delegate(ModuleFile f) { return f.Problem != ""; }).ConvertAll(delegate(ModuleFile f) { return f.File + ": " + f.Problem; }).ToArray()); } }
         internal void Quit() { exiting = true; Close(); }
