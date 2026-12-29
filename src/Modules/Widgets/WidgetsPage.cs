@@ -151,9 +151,10 @@ namespace BlazeButtons.Widgets
                 Rectangle n = new Rectangle(m, r.Y + (r.Height - d) / 2, d, d);
                 Ui.Fill(g, n, 8, at >= 0 ? Ui.Accent : Ui.Back, at >= 0 ? Color.Empty : Ui.Line);
                 if (at >= 0) Ui.Draw(g, (at + 1).ToString(), Ui.Font(14, true), n, Color.White, Ui.Center);
-                int vw = Ui.Width(Rows[i].Value, Ui.Font(14, false)), x = m + d + Ui.Px(12);
+                string value = Rows[i].Lack ?? Rows[i].Value;
+                int vw = Math.Min(Ui.Width(value, Ui.Font(14, false)), Width * 6 / 10), x = m + d + Ui.Px(12);
                 Ui.Draw(g, Rows[i].Label, Ui.Font(15, at >= 0), new Rectangle(x, r.Y, Width - x - m - vw - Ui.Px(10), r.Height), at >= 0 ? Ui.Text : Ui.Dim, Ui.Left);
-                Ui.Draw(g, Rows[i].Value, Ui.Font(14, false), new Rectangle(Width - m - vw - 1, r.Y, vw + 1, r.Height), Ui.Dim, Ui.Right);
+                Ui.Draw(g, value, Ui.Font(14, false), new Rectangle(Width - m - vw - 1, r.Y, vw + 1, r.Height), Rows[i].Lack != null ? Ui.Warn : Ui.Dim, Ui.Right);
             }
         }
     }
@@ -225,7 +226,7 @@ namespace BlazeButtons.Widgets
             picks.Rows = module.Feed.Choices(w); picks.On = module.Feed.Shown(w);
             // Показатель выключенного модуля остаётся в списке, чтобы его можно было убрать.
             foreach (string id in picks.On)
-                if (!picks.Rows.Exists(delegate(Row r) { return r.Id == id; })) { Row r = new Row(); r.Id = id; Metric m = w.Kind == "data" ? Metric.Find(id) : null; r.Label = m != null ? m.Title : "Сейчас недоступно"; picks.Rows.Add(r); }
+                if (!picks.Rows.Exists(delegate(Row r) { return r.Id == id; })) { Row r = new Row(); r.Id = id; Metric m = w.Kind == "data" ? Metric.Find(id) : null; r.Label = m != null ? m.Title : "Сейчас недоступно"; r.Lack = w.Kind == "data" ? module.Feed.Lack(id) : null; picks.Rows.Add(r); }
             if (picks.Rows.Count != was) box.Fit(); else picks.Invalidate();
             view.Invalidate();
         }

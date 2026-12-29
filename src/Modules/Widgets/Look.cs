@@ -18,12 +18,31 @@ namespace BlazeButtons.Widgets
         public bool Bars;
         public double Fill = double.NaN;  // полоска от 0 до 1
         public Rectangle Box;          // где нарисована, для нажатия
+        public string Lack;            // чего не хватает, чтобы вместо прочерка было число
 
         public string Mark()
         {
             StringBuilder b = new StringBuilder(Label + "|" + Value + "|" + Unit + "|" + Hot + On + Press + Fill);
             if (Graph != null) foreach (double v in Graph) b.Append(v.ToString("0.0")).Append(';');
             return b.ToString();
+        }
+    }
+
+    // Какие данные даёт только другой модуль. Программа модулям этого не сообщает, поэтому список свой.
+    static class Lacks
+    {
+        const string Power = "Нужен модуль «Мощность» для Blaze 7";
+
+        // null: всё на месте или модуль тут ни при чём. value: что показатель пишет сейчас, null: показателя нет.
+        public static string Of(string id, string value, IPower power, bool modes)
+        {
+            if (value == null) return id.StartsWith("rog.") ? "Нужен модуль «ROG Strix»" : id.StartsWith("battery.") ? "Нужен модуль «Батарея»" : "Нужен модуль, который сейчас не работает";
+            if (value != "–") return null;
+            if (id == "conmode") return modes ? null : "Нужен модуль «Кнопки» или «ROG Strix»";   // модуль есть: режим станет известен, когда его переключат
+            if (id != "cputemp" && id != "cpuw" && id != "limit") return null;
+            if (power == null) return Power;
+            try { return power.Problem(); }
+            catch (Exception) { return null; }   // ошибку чужого модуля покажет его страница
         }
     }
 
@@ -77,13 +96,19 @@ namespace BlazeButtons.Widgets
         public List<Row> Choices(DeskWidget w)
         {
             List<Row> l = new List<Row>();
-            if (w.Kind == "data") foreach (Metric m in Metrics()) { MetricText t = m.Text(sensors.Now); l.Add(One(m.Id, m.Title, t.Value + " " + Ui.T(t.Unit))); }
+            if (w.Kind == "data") foreach (Metric m in Metrics()) { MetricText t = m.Text(sensors.Now); Row r = One(m.Id, m.Title, t.Value + " " + Ui.T(t.Unit)); r.Lack = Lack(m.Id); l.Add(r); }
             else if (w.Kind == "plans") foreach (PowerPlan p in Plans.List()) l.Add(One(p.Id, p.Name, ""));
             else if (w.Kind == "modes") foreach (PowerPlan p in WindowsModes.All) l.Add(One(p.Id, p.Name, ""));
             else if (w.Kind == "clock") { l.Add(One("time", "Время", "")); l.Add(One("seconds", "Секунды", "")); l.Add(One("week", "День недели", "")); l.Add(One("date", "Дата", "")); }
             else if (w.Kind == "disks") foreach (Drive d in Drives.Now()) l.Add(One(d.Name, d.Name, ""));
             else foreach (ActionItem a in host.Actions()) if (a.Type != "plan") l.Add(One(a.Type + "|" + a.Value, a.Title, ""));
             return l;
+        }
+
+        public string Lack(string id)
+        {
+            Metric m = Array.Find(Metric.All, delegate(Metric x) { return x.Id == id; });   // Find даёт заглушку, если модуль выключен
+            return Lacks.Of(id, m == null ? null : m.Text(sensors.Now).Value, host.Find<IPower>(), host.Buttons.Count > 0 || Array.Exists(Metric.All, delegate(Metric x) { return x.Id.StartsWith("rog."); }));
         }
 
         static Row One(string id, string label, string value) { Row r = new Row(); r.Id = id; r.Label = label; r.Value = value; return r; }
@@ -99,7 +124,14 @@ namespace BlazeButtons.Widgets
         {
             List<Row> l = new List<Row>();
             List<string> ids = Shown(w);
-            if (w.Kind == "data") { foreach (string id in ids) { Metric m = Metric.Find(id); if (m != null) l.Add(Data(m, w.Style)); } }
+            if (w.Kind == "data")
+            {
+                foreach (string id in ids) { Metric m = Metric.Find(id); if (m != null) l.Add(Data(m, w.Style)); }
+                // Причина прочерка строкой внизу, одна на все показатели, которым нужен тот же модуль.
+                List<string> why = new List<string>();
+                foreach (string id in ids) { string t = Lack(id); if (t != null && !why.Contains(t)) why.Add(t); }
+                foreach (string t in why) l.Add(One("", t, ""));
+            }
             else if (w.Kind == "clock") Time(l, ids);
             else if (w.Kind == "disks")
             {
@@ -123,6 +155,8 @@ namespace BlazeButtons.Widgets
                     r.Press = true; r.On = on != null && id == on;
                     l.Add(r);
                 }
+                string held = w.Kind == "modes" ? WindowsModes.Held() : null;
+                if (held != null) l.Add(One("", "Сейчас действует: " + held, ""));
             }
             if (l.Count == 0) l.Add(One("", w.Kind == "disks" && w.Items == null ? "Читаю диски…" : "Ничего не выбрано", ""));
             return l;

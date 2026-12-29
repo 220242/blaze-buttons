@@ -91,17 +91,36 @@ namespace BlazeButtons.Widgets
     static class WindowsModes
     {
         [DllImport("powrprof.dll")] static extern uint PowerSetActiveOverlayScheme(Guid mode);
+        [DllImport("powrprof.dll")] static extern uint PowerGetActualOverlayScheme(out Guid mode);
         [DllImport("powrprof.dll")] static extern uint PowerGetEffectiveOverlayScheme(out Guid mode);
 
         public static readonly PowerPlan[] All = { new PowerPlan("961cc777-2547-4f9d-8174-7d86181b8a7a", "Эффективность"), new PowerPlan("00000000-0000-0000-0000-000000000000", "Сбалансированный"), new PowerPlan("ded574b5-45a0-4f42-8737-46345c09c238", "Производительность") };
 
+        // Выбранный режим и тот, что действует на самом деле. Бывает, что Windows держит «Эффективность», что ни выбирай:
+        // так было на консоли от сети, все вызовы при этом кончались успешно.
         internal static Func<string> Read = delegate
+        {
+            if (Environment.OSVersion.Platform != PlatformID.Win32NT) return null;
+            Guid g;
+            try { return PowerGetActualOverlayScheme(out g) == 0 ? g.ToString() : null; }
+            catch (EntryPointNotFoundException) { return null; }
+        };
+        internal static Func<string> Effective = delegate
         {
             if (Environment.OSVersion.Platform != PlatformID.Win32NT) return null;
             Guid g;
             try { return PowerGetEffectiveOverlayScheme(out g) == 0 ? g.ToString() : null; }
             catch (EntryPointNotFoundException) { return null; }
         };
+
+        // Название режима, который Windows держит вместо выбранного; null: действует выбранный.
+        public static string Held()
+        {
+            string want = Read(), now = Effective();
+            if (want == null || now == null || want == now) return null;
+            PowerPlan p = Array.Find(All, delegate(PowerPlan x) { return x.Id == now; });
+            return p == null ? null : p.Name;
+        }
         internal static Action<string> Write = delegate(string id) { Plans.Check(PowerSetActiveOverlayScheme(new Guid(id))); };
 
         public static void Set(string id) { Write(id); }
