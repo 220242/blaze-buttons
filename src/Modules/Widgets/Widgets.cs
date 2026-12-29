@@ -9,8 +9,8 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Виджеты")]
 [assembly: AssemblyDescription("Показатели датчиков, графики, планы электропитания, часы, диски и кнопки программы на рабочем столе")]
 [assembly: AssemblyCompany("Blaze Buttons")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 namespace BlazeButtons.Widgets
 {
@@ -158,19 +158,48 @@ namespace BlazeButtons.Widgets
         // Ползунок меняет настройку много раз подряд, файл пишем один раз.
         internal void SaveSoon() { saveAt = DateTime.UtcNow.AddMilliseconds(700); Desk.Fresh(); }
 
+        internal static int Settle = 1500;   // мс: за это время Windows или другая программа успевает вернуть своё
+        int presses;
+
+        // Windows приняла выбор, но действует ли он?
+        void Verify(DeskWidget w, string id)
+        {
+            string now;
+            if (w.Kind == "plans")
+            {
+                now = Plans.ReadActive();
+                if (now == null || now == id) return;
+                Host.Log(w.Title + ": выбран " + id + ", а включён " + now);
+                Host.Note("План питания вернула другая программа", Ui.Warn);
+                return;
+            }
+            now = WindowsModes.Held();
+            if (now == null) return;
+            Host.Log(w.Title + ": выбран " + WindowsModes.Read() + ", а действует " + WindowsModes.Effective());
+            Host.Note("Windows держит другой режим. Проверьте экономию энергии в её параметрах", Ui.Warn);
+        }
+
         // Нажатие на виджете. Своё действие может идти долго, поэтому не в потоке окна.
         internal void Press(DeskWidget w, string id)
         {
+            int n = Interlocked.Increment(ref presses);
             ThreadPool.QueueUserWorkItem(delegate
             {
+                bool done = false;
                 try
                 {
+                    Host.Log("Нажатие: " + w.Title + ", " + id);
                     if (w.Kind == "plans") Plans.Set(id);
                     else if (w.Kind == "modes") WindowsModes.Set(id);
                     else if (w.Kind == "actions") { string[] a = Feed.Split(id); Host.Do(a[0], a[1]); }
+                    done = w.Kind != "actions";
                 }
                 catch (Exception e) { Failed(w.Title, e); }
                 Host.Ui(Desk.Fresh);
+                if (!done) return;
+                Thread.Sleep(Settle);
+                if (n != presses) return;   // уже нажали другое
+                try { Verify(w, id); } catch (Exception e) { Host.Error(w.Title + ": " + e); }
             });
         }
 

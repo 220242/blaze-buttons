@@ -76,3 +76,14 @@ Windows применяет этот режим, только когда вклю
 Вид: 	View: 
 Сейчас недоступно	Unavailable now
 Первая версия.	First version.
+Нужен модуль «Мощность» для Blaze 7	Needs the Power module for Blaze 7
+Нужен модуль «ROG Strix»	Needs the ROG Strix module
+Нужен модуль «Батарея»	Needs the Battery module
+Нужен модуль, который сейчас не работает	Needs a module that is not running now
+Нужен модуль «Кнопки» или «ROG Strix»	Needs the Buttons or ROG Strix module
+Сейчас действует: 	In effect now: 
+План питания вернула другая программа	Another program put the power plan back
+Windows держит другой режим. Проверьте экономию энергии в её параметрах	Windows keeps another mode. Check energy saver in its settings
+Виджет «Режим питания Windows» отмечает выбранный режим сразу после нажатия. Раньше он показывал действующий, и если Windows держала другой, казалось, что кнопки не работают. Теперь внизу виджета написано, какой режим действует на самом деле.	The Windows power mode widget marks the chosen mode right after a press. It used to show the mode in effect, so when Windows kept another one, the buttons seemed broken. The bottom of the widget now tells which mode is really in effect.
+Если Windows не применила режим или другая программа вернула прежний план питания, на экране появляется сообщение. Нажатия на виджетах записываются в журнал.	If Windows did not apply the mode, or another program put the old power plan back, a message appears on screen. Presses on widgets are written to the log.
+Подсказки у показателей, которым нужен другой модуль: на виджете вместо молчаливого прочерка и в списке выбора.	Hints for readings that need another module: on the widget instead of a silent dash, and in the list of choices.

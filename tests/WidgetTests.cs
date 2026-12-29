@@ -46,12 +46,12 @@ namespace BlazeButtons
             ActionBook.Kinds.RemoveAll(delegate(ActionKind k) { return k.Type == "widgets" || k.Type == "plan"; });
             Metric.All = Array.FindAll(metrics, delegate(Metric x) { return x.Id != "widgets.plan"; });
             Func<List<PowerPlan>> read = Plans.Read; Func<string> active = Plans.ReadActive; Action<string> write = Plans.Write;
-            Func<string> mode = WindowsModes.Read; Action<string> setMode = WindowsModes.Write; Func<List<Drive>> drives = Drives.Read; Func<Widgets.Desk, Widgets.Desk.Front> look = Widgets.Desk.Look;
+            Func<string> mode = WindowsModes.Read; Action<string> setMode = WindowsModes.Write; Func<string> acting = WindowsModes.Effective; int settle = WidgetsModule.Settle; Func<List<Drive>> drives = Drives.Read; Func<Widgets.Desk, Widgets.Desk.Front> look = Widgets.Desk.Look;
             Func<bool> hasBattery = WidgetsModule.HasBattery; Func<DateTime> clock = Widgets.Feed.Clock; Func<Sensors, Sample> sensors = Monitoring.ReadSensors;
             string plan = "b", overlay = WindowsModes.All[1].Id; int reads = 0; Widgets.Desk.Front front = new Widgets.Desk.Front(); front.Screen = Screen.PrimaryScreen.Bounds;
             Plans.Read = delegate { return new List<PowerPlan> { new PowerPlan("a", "Power Save"), new PowerPlan("b", "Balanced"), new PowerPlan("c", "High"), new PowerPlan("d", "GPU") }; };
             Plans.ReadActive = delegate { return plan; }; Plans.Write = delegate(string id) { if (id == "d") throw new UserException("отказано"); plan = id; };
-            WindowsModes.Read = delegate { return overlay; }; WindowsModes.Write = delegate(string id) { overlay = id; };
+            WidgetsModule.Settle = 30; string kept = null; WindowsModes.Effective = delegate { return kept ?? overlay; }; WindowsModes.Read = delegate { return overlay; }; WindowsModes.Write = delegate(string id) { overlay = id; };
             Drives.Read = delegate { return new List<Drive> { new Drive { Name = "C:", Free = 524, Total = 3726 }, new Drive { Name = "D:", Free = 4, Total = 238 } }; };
             Widgets.Desk.Look = delegate { return front; }; WidgetsModule.HasBattery = delegate { return true; };
             Widgets.Feed.Clock = delegate { return new DateTime(2026, 12, 28, 17, 5, 9); };
@@ -91,7 +91,12 @@ namespace BlazeButtons
                 plans.Items = new List<string> { "c", "нет", "a" }; rows = m.Feed.Rows(plans);
                 Check(rows.Count == 2 && rows[0].Id == "c", "свой порядок, удалённый план пропущен"); plans.Items = null;
                 DeskWidget modes = DeskWidget.New("modes"); m.Press(modes, WindowsModes.All[2].Id); Until(delegate { return overlay == WindowsModes.All[2].Id; });
-                Check(m.Feed.Rows(modes)[2].On, "режим питания Windows");
+                Check(m.Feed.Rows(modes).Count == 3 && m.Feed.Rows(modes)[2].On, "режим питания Windows");
+                kept = WindowsModes.All[0].Id; rows = m.Feed.Rows(modes);
+                Check(rows.Count == 4 && rows[2].On && !rows[0].On && rows[3].Label == "Сейчас действует: Эффективность", "Windows держит свой режим: отмечен выбранный, внизу сказано, что действует");
+                form.Label.Note("Проверка", Color.White); m.Press(modes, WindowsModes.All[1].Id);
+                Until(delegate { return overlay == WindowsModes.All[1].Id; }); Until(delegate { return false; }, 150);
+                Check(m.Feed.Rows(modes)[1].On && WindowsModes.Held() == "Эффективность", "выбор меняется и тогда"); kept = null;
 
                 // Часы, диски, кнопки, пустой виджет.
                 rows = m.Feed.Rows(DeskWidget.New("clock"));
@@ -110,6 +115,22 @@ namespace BlazeButtons
                 Size size = Painter.Measure(plans, m.Feed.Rows(plans)); rows = m.Feed.Rows(plans);
                 using (Bitmap b = new Bitmap(size.Width, size.Height)) using (Graphics g = Graphics.FromImage(b)) Painter.Paint(g, plans, rows, size, false);
                 Check(rows[3].Box.Bottom <= size.Height && rows[3].Box.Top >= rows[2].Box.Bottom - 1 && rows[0].Box.Height >= Ui.Px(43), "строки не накладываются и годятся для пальца");
+
+                // Настоящее нажатие на окне виджета, от мыши до смены плана.
+                turn();
+                DeskForm board = m.Desk.Forms.Find(delegate(DeskForm f) { return f.Widget == plans; });
+                rows = m.Feed.Rows(plans); size = Painter.Measure(plans, rows);
+                using (Bitmap b = new Bitmap(size.Width, size.Height)) using (Graphics g = Graphics.FromImage(b)) Painter.Paint(g, plans, rows, size, false);
+                Point at = new Point(rows[2].Box.Left + 20, rows[2].Box.Top + 15);
+                foreach (string what in new string[] { "OnMouseDown", "OnMouseUp" }) { typeof(DeskForm).GetMethod(what, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(board, new object[] { new MouseEventArgs(MouseButtons.Left, 1, at.X, at.Y, 0) }); turn(); }
+                Until(delegate { return plan == "c"; }); Check(plan == "c", "план переключён нажатием на виджете");
+
+                // Подсказка вместо прочерка: какой модуль даёт эти данные.
+                DeskWidget lack = DeskWidget.New("data", "cpuload", "cputemp", "cpuw", "rog.missing");
+                rows = m.Feed.Rows(lack);
+                Check(rows.Count == 6 && rows[4].Id == "" && rows[4].Label.StartsWith("Нужен модуль «Мощность»") && rows[5].Label == "Нужен модуль «ROG Strix»", "одна подсказка на модуль: " + rows[4].Label);
+                Check(m.Feed.Choices(lack).Find(delegate(Row r) { return r.Id == "cputemp"; }).Lack != null && m.Feed.Choices(lack).Find(delegate(Row r) { return r.Id == "cpuload"; }).Lack == null, "подсказка в списке выбора");
+                Check(Lacks.Of("cputemp", "61", null, false) == null && Lacks.Of("npu", "–", null, false) == null && Lacks.Of("battery.target", null, null, false).Contains("«Батарея»") && Lacks.Of("conmode", "–", null, false).Contains("«Кнопки»") && Lacks.Of("conmode", "–", null, true) == null && Lacks.Of("чужой.x", null, null, false) != null, "подсказка только там, где поможет модуль");
 
                 // Другие окна и игры.
                 int before;
@@ -137,6 +158,17 @@ namespace BlazeButtons
                 foreach (DeskWidget a in m.Settings.Widgets) foreach (int percent in new int[] { DeskWidget.MinSize, DeskWidget.MaxSize }) { int was = a.Size; a.Size = percent; Size z = m.Desk.Measure(a); Check(z.Width > 20 && z.Height > 20 && z.Width < 3000, a.Kind + " " + percent + "%"); a.Size = was; }
                 form.ShowPage("Виджеты"); Application.DoEvents();
                 string to = Environment.GetEnvironmentVariable("BLAZE_SHOTS");
+                if (!string.IsNullOrEmpty(to))
+                {
+                    kept = WindowsModes.All[0].Id; int row = 0;
+                    using (Bitmap b = new Bitmap(560, 460)) using (Graphics g = Graphics.FromImage(b))
+                    {
+                        g.Clear(Color.FromArgb(40, 60, 96));
+                        foreach (DeskWidget a in new DeskWidget[] { lack, modes }) { a.Style = 1; List<Row> r = m.Feed.Rows(a); Size z = Painter.Measure(a, r); g.ResetTransform(); g.TranslateTransform(16, 16 + row); Painter.Paint(g, a, r, z, false); row += z.Height + 16; }
+                        b.Save(Path.Combine(to, "widget-hints.png"));
+                    }
+                    kept = null;
+                }
                 using (WidgetEditor e = new WidgetEditor(m, graphs))
                 {
                     e.Show(form); Application.DoEvents();
@@ -173,7 +205,7 @@ namespace BlazeButtons
             finally
             {
                 Lang.Set(false);
-                Plans.Read = read; Plans.ReadActive = active; Plans.Write = write; WindowsModes.Read = mode; WindowsModes.Write = setMode; Drives.Read = drives; Widgets.Desk.Look = look;
+                Plans.Read = read; Plans.ReadActive = active; Plans.Write = write; WindowsModes.Read = mode; WindowsModes.Effective = acting; WidgetsModule.Settle = settle; WindowsModes.Write = setMode; Drives.Read = drives; Widgets.Desk.Look = look;
                 WidgetsModule.HasBattery = hasBattery; Widgets.Feed.Clock = clock; Monitoring.ReadSensors = sensors; Metric.All = metrics; Plans.Forget();
                 ActionBook.Kinds.Clear(); ActionBook.Kinds.AddRange(kinds);
             }
