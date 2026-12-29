@@ -201,19 +201,21 @@
       "en": {
         "Виджеты": "Widgets",
         "Показатели датчиков, графики, планы электропитания, часы, диски и кнопки программы на рабочем столе": "Sensor readings, graphs, power plans, a clock, drives and app buttons on the desktop",
-        "Первая версия.": "First version."
+        "Виджет «Режим питания Windows» отмечает выбранный режим сразу после нажатия. Раньше он показывал действующий, и если Windows держала другой, казалось, что кнопки не работают. Теперь внизу виджета написано, какой режим действует на самом деле.": "The Windows power mode widget marks the chosen mode right after a press. It used to show the mode in effect, so when Windows kept another one, the buttons seemed broken. The bottom of the widget now tells which mode is really in effect.",
+        "Если Windows не применила режим или другая программа вернула прежний план питания, на экране появляется сообщение. Нажатия на виджетах записываются в журнал.": "If Windows did not apply the mode, or another program put the old power plan back, a message appears on screen. Presses on widgets are written to the log.",
+        "Подсказки у показателей, которым нужен другой модуль: на виджете вместо молчаливого прочерка и в списке выбора.": "Hints for readings that need another module: on the widget instead of a silent dash, and in the list of choices."
       },
       "file": "Widgets.dll",
       "name": "Виджеты",
       "about": "Показатели датчиков, графики, планы электропитания, часы, диски и кнопки программы на рабочем столе",
       "author": "Blaze Buttons",
       "device": "",
-      "version": "1.0.0",
-      "source": "97db0e147abb337d286d0b847027fc1ea9e31ac24f83922f16b4b3bb9de42988",
-      "changes": "- Первая версия.",
+      "version": "1.1.0",
+      "source": "047275b76e629ab5e5bb3efea43851725820736a1ace4bae6893d192188ebaba",
+      "changes": "- Виджет «Режим питания Windows» отмечает выбранный режим сразу после нажатия. Раньше он показывал действующий, и если Windows держала другой, казалось, что кнопки не работают. Теперь внизу виджета написано, какой режим действует на самом деле.\n- Если Windows не применила режим или другая программа вернула прежний план питания, на экране появляется сообщение. Нажатия на виджетах записываются в журнал.\n- Подсказки у показателей, которым нужен другой модуль: на виджете вместо молчаливого прочерка и в списке выбора.",
       "api": 6,
-      "sha256": "b282bd70d66f527961015d512bd283ba892c274221ec151478689ad1a15efd36",
-      "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Widgets/1.0.0/Widgets.dll",
+      "sha256": "3815410bbfb2c85df1d04b2359af84efc1d146cb73788619654189bed0b52f8a",
+      "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Widgets/1.1.0/Widgets.dll",
       "page": "https://github.com/220242/blaze-buttons/blob/main/src/Modules/Widgets/CHANGELOG.md"
     }
   ]
