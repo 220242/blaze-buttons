@@ -123,6 +123,10 @@ namespace BlazeButtons
             Metric.All = Array.FindAll(metrics, delegate(Metric x) { return x.Id != "battery.target"; }); Metric[] without = Metric.All;
             m.Start(host);
             Metric shown = Metric.Find("battery.target");
+            // Настройки оверлея прочитаны раньше, чем модуль добавил показатель. «Изменить» всё равно открывает редактор.
+            MonitorPage page = (MonitorPage)typeof(MainForm).GetField("data", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(form);
+            MonitorSettings saved = ((Config)typeof(MainForm).GetField("config", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(form)).Monitor;
+            Check(Why(delegate { for (int n = 0; n < saved.Presets.Count; n++) { saved.Select(n); using (OverlayEditor e = page.Editor()) { } } saved.Select(0); }) == "" && !saved.Shows("battery.target"), "редактор оверлея с показателем модуля");
             for (int t = 0; t < 400; t++) { clock++; percent -= 15 / 500.0 / 3.6 / 10; m.Tick(); }
             Until(delegate { return m.Wear.Count == 2; });
             Check(m.Wear.Count == 2 && m.Past.All.Count == 3, "история Windows забрана сама, без незаконченного отрезка: " + m.Past.All.Count);
