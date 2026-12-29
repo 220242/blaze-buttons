@@ -11,8 +11,8 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Blaze Buttons")]
-[assembly: AssemblyVersion("5.6.0.0")]
-[assembly: AssemblyFileVersion("5.6.0.0")]
+[assembly: AssemblyVersion("5.6.1.0")]
+[assembly: AssemblyFileVersion("5.6.1.0")]
 
 namespace BlazeButtons
 {
@@ -218,7 +218,11 @@ namespace BlazeButtons
         public event Action ButtonsChanged = delegate { };
         public void Assign(ButtonBinding b, string type, string value) { b.Action.Type = type; b.Action.Value = value; Save(); ButtonsChanged(); }
         public void Warn(string text) { pages[Math.Max(0, page)].Say(text, Ui.Accent); }
-        public void AddMetric(string id, string title, string group, string unit, Func<string> value) { Metric.Add(id, title, group, unit, value); }
+        public void AddMetric(string id, string title, string group, string unit, Func<string> value)
+        {
+            Metric.Add(id, title, group, unit, value);
+            config.Monitor.Repair();   // настройки прочитаны раньше модулей: новому показателю нужно место в каждом пресете
+        }
 
         public void Later(Action what)
         {
