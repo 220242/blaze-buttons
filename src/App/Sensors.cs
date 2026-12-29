@@ -111,7 +111,7 @@ namespace BlazeButtons
             return m;
         }
 
-        // Показатель модуля. Добавлять до чтения настроек оверлея, иначе его место на экране забудется.
+        // Показатель модуля. После него нужен Repair настроек оверлея, иначе у пресетов не будет этого показателя.
         public static void Add(string id, string title, string g, string u, Func<string> v)
         {
             if (Array.Exists(All, delegate(Metric m) { return m.Id == id; })) throw new UserException("показатель «" + id + "» уже есть");
