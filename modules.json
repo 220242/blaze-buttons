@@ -196,6 +196,25 @@
       "sha256": "ff33538d49a699513ca96ee5b46e83aeb9e24edcce1b00c6dbe0e6e0c0b69842",
       "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Rog/1.0.0/Rog.dll",
       "page": "https://github.com/220242/blaze-buttons/blob/main/src/Modules/Rog/CHANGELOG.md"
+    },
+    {
+      "en": {
+        "Виджеты": "Widgets",
+        "Показатели датчиков, графики, планы электропитания, часы, диски и кнопки программы на рабочем столе": "Sensor readings, graphs, power plans, a clock, drives and app buttons on the desktop",
+        "Первая версия.": "First version."
+      },
+      "file": "Widgets.dll",
+      "name": "Виджеты",
+      "about": "Показатели датчиков, графики, планы электропитания, часы, диски и кнопки программы на рабочем столе",
+      "author": "Blaze Buttons",
+      "device": "",
+      "version": "1.0.0",
+      "source": "97db0e147abb337d286d0b847027fc1ea9e31ac24f83922f16b4b3bb9de42988",
+      "changes": "- Первая версия.",
+      "api": 6,
+      "sha256": "b282bd70d66f527961015d512bd283ba892c274221ec151478689ad1a15efd36",
+      "url": "https://raw.githubusercontent.com/220242/blaze-buttons/modules/Widgets/1.0.0/Widgets.dll",
+      "page": "https://github.com/220242/blaze-buttons/blob/main/src/Modules/Widgets/CHANGELOG.md"
     }
   ]
 }
