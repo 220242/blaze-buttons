@@ -32,11 +32,20 @@ namespace BlazeButtons
 
         public static ActionKind Find(string type) { return Kinds.Find(delegate(ActionKind k) { return k.Type == type; }); }
 
+        // Что модуль предлагает прямо сейчас. Если он ошибся, остальные действия всё равно можно назначить.
+        public static List<ActionItem> Items(ActionKind k)
+        {
+            IList<ActionItem> got = Safe.Get("действия " + k.Type, k.Items, null);
+            List<ActionItem> r = new List<ActionItem>();
+            if (got != null) foreach (ActionItem i in got) if (i != null) { i.Title = i.Title ?? k.Type; i.Sub = i.Sub ?? ""; i.Value = i.Value ?? ""; r.Add(i); }
+            return r;
+        }
+
         // Действия без вкладки: свои и модулей.
         public static List<ActionItem> Program()
         {
             List<ActionItem> r = new List<ActionItem>(First);
-            foreach (ActionKind k in Kinds) if (k.Tab == null) r.AddRange(k.Items());
+            foreach (ActionKind k in Kinds) if (k.Tab == null) r.AddRange(Items(k));
             r.AddRange(Last);
             return r;
         }
@@ -49,7 +58,7 @@ namespace BlazeButtons
             List<ActionItem> all = new List<ActionItem>(First);
             all.AddRange(Last); all.AddRange(Open); all.AddRange(Keys);
             ActionKind kind = Find(type);
-            if (kind != null) all.AddRange(kind.Items());
+            if (kind != null) all.AddRange(Items(kind));
             foreach (ActionItem i in all) if (i.Type == type && i.Value == value) return kind != null && kind.Tab != null ? kind.Tab + ": " + i.Title : i.Title;
             if (type == "keys") return "Клавиши " + value;
             if (type == "launch") return value.IndexOf('\\') >= 0 ? "Открыть " + Path.GetFileNameWithoutExtension(value) : value;

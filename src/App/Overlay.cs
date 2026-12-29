@@ -87,6 +87,7 @@ namespace BlazeButtons
         public void Display(int code, bool sure, bool flash)
         {
             int i = PerfMode.Index(code);
+            settings.Repair();
             Status(i < 0 ? "Режим: нажмите кнопку" : settings.Names[i] + (sure ? "" : " ?"), i < 0 ? Color.White : Colors[i], flash);
         }
 
@@ -95,7 +96,7 @@ namespace BlazeButtons
 
         void Status(string title, Color c, bool flash)
         {
-            statusText = title; statusColor = c;
+            statusText = title ?? ""; statusColor = c;
             if (flash) { statusUntil = DateTime.UtcNow.AddSeconds(2.5); noteUntil = DateTime.MinValue; }
             Tick();
         }
@@ -106,7 +107,7 @@ namespace BlazeButtons
         // Важное предупреждение висит дольше обычного.
         public void Alert(string message, Color c) { Note(message, c, 7); }
 
-        void Note(string message, Color c, double seconds) { noteText = message; noteColor = c; noteUntil = DateTime.UtcNow.AddSeconds(seconds); Tick(); }
+        void Note(string message, Color c, double seconds) { noteText = message ?? ""; noteColor = c; noteUntil = DateTime.UtcNow.AddSeconds(seconds); Tick(); }
 
         // Надпись держится, пока владелец её не уберёт (null). Видна последняя.
         public void Stick(object owner, string message, Color c)
@@ -119,6 +120,7 @@ namespace BlazeButtons
 
         void Place()
         {
+            settings.Repair();   // их меняют и модули
             Size t = TextRenderer.MeasureText(Ui.T(text), Font);
             int taken;
             Place(settings.Corner, new Size(t.Width + t.Height * 2, t.Height * 3 / 2), Taken.TryGetValue(settings.Corner, out taken) ? taken + Ui.Px(8) : 0, t.Height);
@@ -129,7 +131,7 @@ namespace BlazeButtons
             DateTime now = DateTime.UtcNow;
             bool fresh = now < statusUntil && settings.Show != "off", status = statusText != "" && (fresh || (Modes && settings.Show == "always"));
             string s = null; Color c = Color.White; double light = 0.95;
-            if (now < noteUntil) { s = noteText; c = noteColor; }
+            if (now < noteUntil && noteText != "") { s = noteText; c = noteColor; }
             else if (fresh && status) { s = statusText; c = statusColor; }
             else if (sticky.Count > 0) { s = sticky[sticky.Count - 1].Text; c = sticky[sticky.Count - 1].Color; }
             else if (status) { s = statusText; c = statusColor; light = 0.65; }

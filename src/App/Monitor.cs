@@ -126,7 +126,7 @@ namespace BlazeButtons
         }
 
         // Ватты и температуру процессора даёт модуль «Мощность», если он включён.
-        public IPower Power { set { power = value; if (power != null) power.Reading += delegate(PowerReading r) { reading = r; powerAt = DateTime.UtcNow; }; } }
+        public IPower Power { set { power = value; if (power != null && !Safe.Run("мощность", delegate { power.Reading += delegate(PowerReading r) { if (r == null) return; reading = r; powerAt = DateTime.UtcNow; }; })) power = null; } }
 
         public bool OverlayOn { get { return On; } set { On = value; } }
         public int Pid { get { return pid; } }
@@ -142,6 +142,7 @@ namespace BlazeButtons
         Sample ISensors.Now { get { return Now; } }
         void ISensors.Need(object who, params string[] ids)
         {
+            lock (asked)
             if (ids == null || ids.Length == 0) asked.Remove(who);
             else { if (!asked.ContainsKey(who)) nextDraw = DateTime.MinValue; asked[who] = ids; }
         }
@@ -150,12 +151,12 @@ namespace BlazeButtons
         bool Wanted(bool data, params string[] ids)
         {
             if (data && settings.Shows(ids)) return true;
-            foreach (string[] l in asked.Values) foreach (string id in l) if (Array.IndexOf(ids, id) >= 0) return true;
+            lock (asked) foreach (string[] l in asked.Values) foreach (string id in l) if (Array.IndexOf(ids, id) >= 0) return true;
             return false;
         }
 
         public void AddNote(Func<GameNote> note) { notes.Add(note); }
-        public void Flash(string text, Color c, int seconds) { flash = text; flashColor = c; flashUntil = DateTime.UtcNow.AddSeconds(seconds); nextDraw = DateTime.MinValue; }
+        public void Flash(string text, Color c, int seconds) { flash = text ?? ""; flashColor = c; flashUntil = DateTime.UtcNow.AddSeconds(seconds); nextDraw = DateTime.MinValue; }
 
         GameNote Note()
         {
@@ -166,6 +167,7 @@ namespace BlazeButtons
                 try { n = f(); }
                 catch (Exception e) { notes.Remove(f); Log.Write("ОШИБКА", "Подпись модуля: " + e); }
                 if (n == null) continue;
+                n.Text = n.Text ?? ""; n.Latin = n.Latin ?? "";
                 if (n.Force) return n;
                 if (first == null) first = n;
             }
@@ -175,7 +177,7 @@ namespace BlazeButtons
         public bool On
         {
             get { return settings.On; }
-            set { if (settings.On == value) return; settings.On = value; Log.Write("FPS", "Оверлей данных " + (value ? "включён" : "выключен")); retry = DateTime.MinValue; save(); Changed(); }
+            set { if (settings.On == value) return; settings.On = value; Log.Write("FPS", "Оверлей данных " + (value ? "включён" : "выключен")); retry = DateTime.MinValue; save(); Safe.Raise("смена оверлея", Changed); }
         }
 
         // Назначенная кнопка: показать, следующий пресет, убрать.
@@ -185,7 +187,7 @@ namespace BlazeButtons
             Log.Write("FPS", settings.On ? "Оверлей данных: пресет " + (settings.Current + 1) + ", " + settings.Name : "Оверлей данных выключен");
             retry = nextDraw = DateTime.MinValue;
             saveAt = DateTime.UtcNow.AddMilliseconds(700);
-            Changed();
+            Safe.Raise("смена оверлея", Changed);
         }
 
         // Ползунок меняет настройку много раз подряд, файл пишем один раз.
@@ -198,7 +200,11 @@ namespace BlazeButtons
             if (now >= saveAt) { saveAt = DateTime.MaxValue; save(); }
             bool need = settings.On || needs.Count > 0;
             bool shown = settings.On || Watched, data = shown || asked.Count > 0;
-            if (power != null) power.Watch(this, Wanted(shown, "cputemp", "cpuw", "limit"));
+            if (power != null)
+            {
+                bool watts = Wanted(shown, "cputemp", "cpuw", "limit");
+                if (!Safe.Run("мощность", delegate { power.Watch(this, watts); })) power = null;   // оверлей работает и без неё
+            }
             sensors.Voltage = Watched || Wanted(true, "batv");
             if (need && meter == null && now >= retry) Open(now);
             else if (!need && meter != null) { meter.Dispose(); meter = null; Log.Write("FPS", "Счётчик кадров остановлен"); }
@@ -276,7 +282,7 @@ namespace BlazeButtons
                 if (complaint != e.Message) Log.Write("ОШИБКА", "FPS: " + (e is UserException ? e.Message : e.ToString()));
                 complaint = e.Message;
                 Say(e.Message, Ui.Warn);
-                Failed(e.Message);
+                Safe.Raise("сбой счётчика кадров", Failed, e.Message);
             }
         }
 
@@ -395,6 +401,12 @@ namespace BlazeButtons
         readonly Monitoring monitor;
         readonly Action save;
         DateTime next;
+        public Needs Needs;                               // null: о модулях ничего не известно
+        public Action<string> OpenPage = delegate { };
+        readonly Card lack = new Card();                  // чего не хватает выбранному пресету
+        readonly Caption lackText = new Caption("", 15, false, Ui.Warn, true);
+        readonly Btn lackOpen;
+        Need need;
 
         public MonitorPage(MonitorSettings s, Monitoring m, Action saveSettings) : base("Оверлей данных", "Оверлей")
         {
@@ -407,7 +419,9 @@ namespace BlazeButtons
             box.Tapped += Tap;
             m.Say = Say;
             top.Controls.Add(show);
-            Controls.AddRange(new Control[] { top, box });
+            lackOpen = new Btn("", Look.Normal, delegate { if (need != null && need.Page != null) OpenPage(need.Page); });
+            lack.Controls.Add(lackText); lack.Controls.Add(lackOpen); lack.Visible = false;
+            Controls.AddRange(new Control[] { top, lack, box });
             Tip();
         }
 
@@ -421,7 +435,19 @@ namespace BlazeButtons
             if (part == 2) Edit();
         }
 
-        void Saved() { save(); monitor.SaveSoon(); box.Fit(); Tip(); }
+        void Saved() { save(); monitor.SaveSoon(); Lacks(); box.Fit(); Tip(); }
+
+        // Каких данных не будет и куда за ними идти.
+        void Lacks()
+        {
+            Need n = Needs == null ? null : Needs.Of(settings, monitor.Now);
+            string was = need == null ? "" : need.Text + need.Page, now = n == null ? "" : n.Text + n.Page;
+            if (was == now) return;
+            need = n;
+            lackText.Text = n == null ? "" : n.Text;
+            lackOpen.Text = n == null || n.Page == null ? "" : "Открыть «" + n.Page + "»";
+            PerformLayout();
+        }
 
         // Узнать DirectX или Vulkan можно, только открыв процесс игры на чтение, как это делают и читы.
         void Tip()
@@ -442,7 +468,7 @@ namespace BlazeButtons
             Saved(); Edit();
         }
 
-        public OverlayEditor Editor() { return new OverlayEditor(settings, delegate { return monitor.Now; }, monitor.SaveSoon); }
+        public OverlayEditor Editor() { return new OverlayEditor(settings, delegate { return monitor.Now; }, monitor.SaveSoon, Needs); }
 
         void Edit()
         {
@@ -453,8 +479,10 @@ namespace BlazeButtons
         }
 
         // Без игры и прав администратора части данных нет. Для образца подставляем правдоподобные.
-        public static Sample Example(Sample now)
+        // Чего не будет без модуля, остаётся прочерком: иначе образец обещал бы лишнее.
+        public static Sample Example(Sample now, Needs needs)
         {
+            Predicate<string> no = delegate(string id) { return needs != null && needs.Of(id, now) != null; };
             Sample s = now.Copy();
             if (!(s.Fps > 0))
             {
@@ -464,11 +492,11 @@ namespace BlazeButtons
             if (s.Api == null) s.Api = "DX12";
             if (double.IsNaN(s.Low)) s.Low = s.Fps * 0.8;
             if (s.Frames == null) s.Frames = new double[] { 16, 17, 16, 18, 16 };
-            if (double.IsNaN(s.CpuTemp)) s.CpuTemp = 68;
-            if (double.IsNaN(s.CpuW)) s.CpuW = 20;
-            if (double.IsNaN(s.LimitW)) s.LimitW = 20;
+            if (double.IsNaN(s.CpuTemp) && !no("cputemp")) s.CpuTemp = 68;
+            if (double.IsNaN(s.CpuW) && !no("cpuw")) s.CpuW = 20;
+            if (double.IsNaN(s.LimitW) && !no("limit")) s.LimitW = 20;
             if (double.IsNaN(s.Minutes)) s.Minutes = -95;
-            if (s.ConsoleMode < 0) { s.ConsoleMode = 1; s.ConsoleName = "Сбалансированный"; }
+            if (s.ConsoleMode < 0 && !no("conmode")) { s.ConsoleMode = 1; s.ConsoleName = "Сбалансированный"; }
             return s;
         }
 
@@ -476,7 +504,8 @@ namespace BlazeButtons
         {
             if (DateTime.UtcNow < next) return;
             next = DateTime.UtcNow.AddSeconds(1);
-            view.Now = Example(monitor.Now);
+            view.Now = Example(monitor.Now, Needs);
+            Lacks();
             view.Invalidate();
         }
 
@@ -485,6 +514,17 @@ namespace BlazeButtons
             int y = Ui.Px(Top0), h = Ui.Px(70), m = Ui.Px(20);
             Put(top, 0, y, width, h); Put(show, m, Ui.Px(6), width - 2 * m, h - Ui.Px(12));
             y += h + Ui.Px(Gap);
+            lack.Visible = need != null;
+            if (need != null)
+            {
+                lackOpen.Visible = need.Page != null;
+                int b = need.Page == null ? 0 : lackOpen.Wide + m, w = width - 2 * m - b, lh = Math.Max(lackText.Need(w), need.Page == null ? 0 : Ui.Px(44)) + Ui.Px(24);
+                Put(lack, 0, y, width, lh);
+                int th = lackText.Need(w);
+                Put(lackText, m, (lh - th) / 2, w, th);
+                if (need.Page != null) Put(lackOpen, width - m - lackOpen.Wide, (lh - Ui.Px(44)) / 2, lackOpen.Wide, Ui.Px(44));
+                y += lh + Ui.Px(Gap);
+            }
             Put(box, 0, y, width, height - y - Ui.Px(Foot));
         }
     }

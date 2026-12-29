@@ -149,7 +149,13 @@ namespace BlazeButtons
 
         public string Where(MonitorItem i) { return i.Corner ?? Corner; }
         public bool Shows(params string[] ids) { return Items.Exists(delegate(MonitorItem i) { return i.On && Array.IndexOf(ids, i.Id) >= 0; }); }
-        public MonitorItem Item(string id) { return Items.Find(delegate(MonitorItem i) { return i.Id == id; }); }
+        // Модуль может добавить показатель, когда настройки уже прочитаны, поэтому запись для него заводится при первом обращении.
+        public MonitorItem Item(string id)
+        {
+            MonitorItem found = Items.Find(delegate(MonitorItem i) { return i.Id == id; });
+            if (found == null) { found = new MonitorItem(); found.Id = id; Items.Add(found); }
+            return found;
+        }
 
         // Включённые показатели этого места по строкам.
         public List<List<MonitorItem>> Rows(string corner)

@@ -44,7 +44,7 @@ namespace BlazeButtons
             catch (Exception e) { Log.Write("ОШИБКА", "Модуль кнопок, " + b.Name + ": " + e); }
         }
 
-        public void SetBindings() { if (changed != null) bindings = list.ToArray(); }
+        public void SetBindings() { if (changed != null) bindings = list.FindAll(Config.Sound).ToArray(); }
 
         public void Start(string wmiClasses, Action<ButtonBinding, bool> what)
         {
@@ -159,7 +159,9 @@ namespace BlazeButtons
             bool learning;
             Interlocked.Exchange(ref lastHookKey, clock.ElapsedMilliseconds);
             Func<int, bool, long, bool> take = capture;
-            if (take != null && take(vk, down, clock.ElapsedMilliseconds)) return true;
+            if (take != null)
+                try { if (take(vk, down, clock.ElapsedMilliseconds)) return true; }
+                catch (Exception e) { if (capture == take) capture = null; Safe.Tell("захват клавиш", e); }   // иначе не работали бы и кнопки
             lock (gate)
             {
                 long now = clock.ElapsedMilliseconds;
@@ -186,10 +188,7 @@ namespace BlazeButtons
 
         void OnReport(string device, bool learnable, byte[] report)
         {
-            Action<string, byte[]> see = Report;
-            if (see != null)
-                try { see(device, report); }
-                catch (Exception e) { Log.Write("ОШИБКА", "Модуль, отчёт HID: " + e); }
+            Safe.Raise("отчёт HID", Report, device, report);
             List<ButtonBinding> hit;
             ButtonBinding[] up;
             lock (gate)
@@ -280,10 +279,7 @@ namespace BlazeButtons
                 text.Append(' ').Append(p.Name).Append('=').Append(v);
             }
             Log.Dbg("WMI", cls + text);
-            Action<string, IDictionary<string, string>> see = Wmi;
-            if (see != null)
-                try { see(cls, props); }
-                catch (Exception e) { Log.Write("ОШИБКА", "Модуль, событие WMI: " + e); }
+            Safe.Raise<string, IDictionary<string, string>>("событие WMI", Wmi, cls, props);
             List<ButtonBinding> hit = new List<ButtonBinding>();
             lock (gate)
             {
