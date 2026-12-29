@@ -11,8 +11,8 @@ using System.Windows.Forms;
 using Microsoft.Win32;
 
 [assembly: AssemblyTitle("Blaze Buttons")]
-[assembly: AssemblyVersion("5.6.1.0")]
-[assembly: AssemblyFileVersion("5.6.1.0")]
+[assembly: AssemblyVersion("5.6.2.0")]
+[assembly: AssemblyFileVersion("5.6.2.0")]
 
 namespace BlazeButtons
 {
@@ -65,7 +65,7 @@ namespace BlazeButtons
             if (config.Language != "ru" && config.Language != "en") config.Language = fresh && Lang.SystemEnglish() ? "en" : "ru";
             Lang.Set(config.Language == "en");
             hub = new InputHub(config.Buttons, Save, live && !check);
-            hub.Chooser = delegate(ButtonBinding b, ButtonSetup s) { new ActionForm(b, s, config.Buttons, hub, delegate(string type, string value) { Assign(b, type, value); }, delegate { Save(); ButtonsChanged(); }, SetDebug).Show(this); };
+            hub.Chooser = delegate(ButtonBinding b, ButtonSetup s) { new ActionForm(b, s, config.Buttons, hub, delegate(string type, string value) { Assign(b, type, value); }, delegate { Save(); Safe.Raise("кнопки изменились", ButtonsChanged); }, SetDebug).Show(this); };
             boot = live ? Native.BootTime() : 0;
             overlay = new Overlay(config.Overlay);
             console = new ConsoleState(config.Overlay, boot, overlay, Save);
@@ -83,12 +83,13 @@ namespace BlazeButtons
 
             monitor = new Monitoring(config.Monitor, Save);
             monitor.ConsoleMode = delegate { return console.Mode; };
-            monitor.ModeNames = delegate { return config.Overlay.Names; };
+            monitor.ModeNames = delegate { config.Overlay.Repair(); return config.Overlay.Names; };
             device = new DevicePage(LoadInfo, OpenInfo, admin ? null : (Action)delegate { Restart(true, "Устройство"); });
             options = new SettingsPage(delegate { using (Process.Start("explorer.exe", "/select,\"" + Log.FilePath + "\"")) { } }, delegate { exiting = true; Close(); }, CheckNow);
             data = new MonitorPage(config.Monitor, monitor, Save);
             loader = new ModuleLoader(Path.Combine(dir, "modules"), config.Modules);
             loader.Skipped = config.Skipped;
+            if (!check) loader.Mark = Path.Combine(Path.Combine(dir, "data"), "module-start.txt");
             modules = new ModulesPage(loader, config.Sources, Save, delegate { Restart(false, "Модули"); }, delegate { return live && !check && config.Updates != 2; });
             AddPage(Glyph.Screen, data, false);
             AddPage(Glyph.Device, device, false);
@@ -192,8 +193,9 @@ namespace BlazeButtons
             loader.Start(delegate(ModuleFile f) { return new ModuleHost(this, f, dir); });
             foreach (object o in Services) if (o is IPower) monitor.Power = (IPower)o;
             modules.Fresh();
+            TellBroken();
             if (fresh && loader.Files.Count == 0) ShowPage(modules.Title);   // модулей в архиве нет, их выбирают здесь
-            ButtonsChanged();
+            Safe.Raise("кнопки изменились", ButtonsChanged);
             if (checking) return;
             if (live)
             {
@@ -224,7 +226,7 @@ namespace BlazeButtons
         public Monitoring Watch { get { return monitor; } }
         public List<ButtonBinding> Buttons { get { return config.Buttons; } }
         public event Action ButtonsChanged = delegate { };
-        public void Assign(ButtonBinding b, string type, string value) { b.Action.Type = type; b.Action.Value = value; Save(); ButtonsChanged(); }
+        public void Assign(ButtonBinding b, string type, string value) { b.Action.Type = type; b.Action.Value = value; Save(); Safe.Raise("кнопки изменились", ButtonsChanged); }
         public void Warn(string text) { pages[Math.Max(0, page)].Say(text, Ui.Accent); }
         public void AddMetric(string id, string title, string group, string unit, Func<string> value)
         {
@@ -257,16 +259,49 @@ namespace BlazeButtons
             int n = pages.Count;
             NavItem i = new NavItem(p.Title, icon, delegate { Go(n); });
             i.Minor = minor;
-            pages.Add(p); nav.Add(i); side.Controls.Add(i);
             p.Visible = false;
-            Controls.Add(p);
+            pages.Add(p); nav.Add(i); side.Controls.Add(i);
+            try { Controls.Add(p); }
+            catch (Exception) { pages.Remove(p); nav.Remove(i); side.Controls.Remove(i); Controls.Remove(p); throw; }   // иначе номера страниц разошлись бы
+        }
+
+        readonly List<ModuleFile> broken = new List<ModuleFile>();   // о каких сбойных модулях уже сказали
+
+        // Модуль остановился: программа работает дальше, но человек должен узнать, почему пропала часть функций.
+        void TellBroken()
+        {
+            List<ModuleFile> now = loader.Files.FindAll(delegate(ModuleFile f) { return f.Want && f.Problem != "" && !broken.Contains(f); });
+            if (now.Count == 0) return;
+            broken.AddRange(now);
+            modules.Fresh();
+            string s = "Из-за ошибки не работают модули: " + string.Join(", ", now.ConvertAll(delegate(ModuleFile f) { return "«" + f.Name + "»"; }).ToArray()) + ". Всё остальное работает.";
+            modules.Say(s, Ui.Warn);
+            if (live && !checking) tray.ShowBalloonTip(5000, "Blaze Buttons", Ui.T(s), ToolTipIcon.Warning);
+        }
+
+        // Ошибка в потоке окна, например после нажатия. Раньше её было видно только в журнале, и казалось, что кнопка просто не работает.
+        internal void Fault(Exception e)
+        {
+            ModuleFile f = loader.Blame(e);
+            Warn((f == null ? "Не получилось из-за ошибки: " : "Ошибка модуля «" + f.Name + "»: ") + e.Message.TrimEnd('.') + ". Подробности в журнале.");
+        }
+
+        // Ошибка в фоновом потоке. Windows закрывает из-за неё всю программу, но если ошибся модуль, достаточно остановить его.
+        // true: программу можно оставить, этот поток больше не нужен.
+        internal bool Survives(Exception e)
+        {
+            if (e == null || !InvokeRequired || e is OutOfMemoryException || e is AccessViolationException || e is SEHException) return false;
+            ModuleFile f = loader.Blame(e);
+            if (f == null) return false;
+            Later(delegate { if (f.Problem == "") ModuleLoader.Fail(f, e.Message); });
+            return true;
         }
 
         public void Go(int n)
         {
             if (n == page) return;
             page = n;
-            for (int i = 0; i < pages.Count; i++) { nav[i].On = i == n; nav[i].Invalidate(); pages[i].Visible = i == n; }
+            for (int i = 0; i < pages.Count; i++) { nav[i].On = i == n; nav[i].Invalidate(); int k = i; Safe.Run("показ страницы " + pages[k].Title, delegate { pages[k].Visible = k == n; }); }
         }
 
         protected override void OnLayout(LayoutEventArgs e)
@@ -275,7 +310,7 @@ namespace BlazeButtons
             if (WindowState == FormWindowState.Minimized) return;
             int w = Ui.Px(212), m = Ui.Px(28);
             side.SetBounds(0, 0, w, ClientSize.Height);
-            foreach (Page p in pages) p.SetBounds(w + m, 0, ClientSize.Width - w - 2 * m, ClientSize.Height);
+            foreach (Page p in pages) { Page q = p; Safe.Run("размер страницы " + q.Title, delegate { q.SetBounds(w + m, 0, ClientSize.Width - w - 2 * m, ClientSize.Height); }); }
         }
 
         static string InfoPath { get { return Path.Combine(Path.GetDirectoryName(Log.FilePath), "device-info.txt"); } }
@@ -476,6 +511,7 @@ namespace BlazeButtons
             monitor.Tick();
             if (monitor.Watched) data.Tick();
             loader.Tick();
+            TellBroken();
             if (Visible && pages[page] == device && DateTime.UtcNow > nextBattery) LoadBattery();
             if (options.Debug.Checked != Log.Debug) { filling = true; options.Debug.Checked = Log.Debug; filling = false; }
         }
@@ -497,7 +533,7 @@ namespace BlazeButtons
         // Перезапуск с прежними правами или с правами администратора, затем откроется та же страница.
         public void Restart(bool asAdmin, string title)
         {
-            ProcessStartInfo p = new ProcessStartInfo(Application.ExecutablePath, "--wait" + (startHidden ? " --tray" : "") + " --page \"" + title + "\"");
+            ProcessStartInfo p = new ProcessStartInfo(Application.ExecutablePath, "--wait" + (startHidden ? " --tray" : "") + " --page \"" + title.Replace("\"", "") + "\"");
             p.UseShellExecute = true; if (asAdmin) p.Verb = "runas";
             try { using (Process.Start(p)) { } }
             catch (System.ComponentModel.Win32Exception) { pages[page].Say("Запуск от администратора отменён.", Ui.Warn); return; }
@@ -581,7 +617,7 @@ namespace BlazeButtons
             options.Say(on ? "Готово: пресеты будут работать сразу после входа в Windows." : "Автозапуск снова обычный, без прав администратора.");
         }
 
-        public void ShowPage(string title) { int n = pages.FindIndex(delegate(Page p) { return p.Title == title; }); if (n >= 0) Go(n); }
+        public void ShowPage(string title) { int n = pages.FindIndex(delegate(Page p) { return p.Title.Replace("\"", "") == title.Replace("\"", ""); }); if (n >= 0) Go(n); }
 
         void Reveal() { startHidden = false; Show(); WindowState = FormWindowState.Maximized; Activate(); }
 
@@ -626,17 +662,18 @@ namespace BlazeButtons
         public int Mode { get { return mode; } }
         public bool Sure { get { return sure; } }
         public void Show(bool flash) { label.Modes = true; label.Display(mode, sure, flash); }
-        public void Save() { save(); }
-        public void SetPad(bool mouse) { PadChanged(mouse); }
+        public void Save() { settings.Repair(); save(); }
+        public void SetPad(bool mouse) { Safe.Raise("стики", PadChanged, mouse); }
 
         public void SetMode(int code)
         {
             if (PerfMode.Index(code) < 0) return;
+            settings.Repair();
             Log.Write("РЕЖИМ", code.ToString("X2") + " " + settings.Names[PerfMode.Index(code)]);
             mode = code; sure = true;
             settings.LastCode = code; settings.LastBoot = boot;
             save();
-            ModeChanged();
+            Safe.Raise("смена режима", ModeChanged);
         }
     }
 
@@ -665,8 +702,15 @@ namespace BlazeButtons
                 Application.SetCompatibleTextRenderingDefault(false);
                 Log.Start(Path.Combine(dir, "logs"));
                 Log.Write("СТАРТ", "Blaze Buttons " + Assembly.GetExecutingAssembly().GetName().Version + ", " + Environment.OSVersion + ", x64=" + Environment.Is64BitProcess);
-                AppDomain.CurrentDomain.UnhandledException += delegate(object o, UnhandledExceptionEventArgs e) { Log.Write("СБОЙ", "" + e.ExceptionObject); Log.Stop(); MessageBox.Show(Ui.T("Программа остановилась из-за ошибки. Подробности в журнале:\n") + Log.FilePath, "Blaze Buttons"); };
-                Application.ThreadException += delegate(object o, ThreadExceptionEventArgs e) { Log.Write("СБОЙ", "" + e.Exception); };
+                MainForm f = null;
+                AppDomain.CurrentDomain.UnhandledException += delegate(object o, UnhandledExceptionEventArgs e)
+                {
+                    Log.Write("СБОЙ", "" + e.ExceptionObject);
+                    // Программа закроется, как только этот метод вернётся. Поток модуля оставляем здесь навсегда, остальное работает дальше.
+                    if (f != null && f.Survives(e.ExceptionObject as Exception)) { Thread.CurrentThread.IsBackground = true; Thread.Sleep(Timeout.Infinite); }
+                    Log.Stop(); MessageBox.Show(Ui.T("Программа остановилась из-за ошибки. Подробности в журнале:\n") + Log.FilePath, "Blaze Buttons");
+                };
+                Application.ThreadException += delegate(object o, ThreadExceptionEventArgs e) { Log.Write("СБОЙ", "" + e.Exception); if (f != null) f.Fault(e.Exception); };
                 using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) Ui.Setup(g.DpiX, Screen.PrimaryScreen.WorkingArea.Size);
                 if (Array.IndexOf(args, "--check") < 0 && File.Exists(Updates.Ready(dir) + ".txt"))
                     try
@@ -680,7 +724,7 @@ namespace BlazeButtons
                     }
                     catch (Exception e) { Log.Write("ОШИБКА", "Обновление: " + e); }   // работаем на прежней версии
                 int check = Array.IndexOf(args, "--check"), open = Array.IndexOf(args, "--page");
-                MainForm f = new MainForm(dir, Array.IndexOf(args, "--tray") >= 0, windows, check >= 0);
+                f = new MainForm(dir, Array.IndexOf(args, "--tray") >= 0, windows, check >= 0);
                 if (open >= 0 && open + 1 < args.Length) f.ShowPage(args[open + 1]);
                 if (check >= 0) f.Check(check + 1 < args.Length ? args[check + 1] : Path.Combine(dir, "logs"));
                 Application.Run(f);

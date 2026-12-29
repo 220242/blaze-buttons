@@ -143,6 +143,8 @@ namespace BlazeButtons
             if (LowBattery == null || Array.IndexOf(BatteryWatch.Levels, LowBattery.Value) < 0) LowBattery = 20;
         }
 
+        public static bool Sound(ButtonBinding b) { return b != null && !string.IsNullOrEmpty(b.Id) && b.Action != null; }
+
         public string ToJson() { return new JavaScriptSerializer().Serialize(this); }
 
         public static Config FromJson(string json)
@@ -150,9 +152,10 @@ namespace BlazeButtons
             Config c = new JavaScriptSerializer().Deserialize<Config>(json);
             if (c == null) throw new InvalidDataException("файл пуст");
             if (c.Buttons == null) c.Buttons = new List<ButtonBinding>();
+            // Кнопки описывает модуль. Из-за одной негодной записи нельзя терять остальные настройки.
+            c.Buttons.RemoveAll(delegate(ButtonBinding b) { return b == null || string.IsNullOrEmpty(b.Id); });
             foreach (ButtonBinding b in c.Buttons)
             {
-                if (b == null || string.IsNullOrEmpty(b.Id)) throw new InvalidDataException("кнопка без Id");
                 if (b.Name == null) b.Name = b.Id;
                 if (b.Action == null) { b.Action = new ButtonAction(); b.Action.Type = "none"; }
             }

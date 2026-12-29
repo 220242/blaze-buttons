@@ -28,7 +28,7 @@ namespace BlazeButtons
 
         public ActionForm(ButtonBinding binding, ButtonSetup how, List<ButtonBinding> buttons, InputHub input, Action<string, string> setAction, Action signal, Action<bool> debug)
         {
-            b = binding; setup = how; all = buttons; hub = input; set = setAction; signalChanged = signal; setDebug = debug;
+            b = binding; setup = how ?? new ButtonSetup(); setup.Note = setup.Note ?? ""; all = buttons; hub = input; set = setAction; signalChanged = signal; setDebug = debug;
             Head.Text = b.Name;
             record = new Btn("Записать сигнал", Look.Quiet, ToggleLearn);
             record.Visible = !setup.Fixed;
@@ -87,8 +87,8 @@ namespace BlazeButtons
             {
                 ActionKind k = kind;
                 if (k.Tab == null || k.Tab != names[tabs.Current]) continue;
-                Tiles(k.Items());
-                if (k.Create != null) Add(k.CreateTitle, "создать и сразу назначить", false, delegate { Close(); k.Create(b); });
+                Tiles(ActionBook.Items(k));
+                if (k.Create != null) Add(k.CreateTitle ?? "Создать…", "создать и сразу назначить", false, delegate { Close(); k.Create(b); });
             }
             PerformLayout();
         }

@@ -281,12 +281,60 @@ namespace BlazeButtons
             return (Module)Activator.CreateInstance(found);
         }
 
+        // Чей код был в стеке ошибки, начиная с места сбоя; null: ошиблась сама программа.
+        public ModuleFile Blame(Exception e)
+        {
+            for (; e != null; e = e.InnerException)
+                foreach (StackFrame s in new StackTrace(e).GetFrames() ?? new StackFrame[0])
+                {
+                    MethodBase m = s.GetMethod();
+                    ModuleFile f = m == null ? null : Files.Find(delegate(ModuleFile x) { return x.Module != null && x.Module.GetType().Assembly == m.Module.Assembly; });
+                    if (f != null) return f;
+                }
+            return null;
+        }
+
+        // Модуль больше не вызываем до перезапуска, причина видна на странице «Модули».
+        public static void Fail(ModuleFile f, string why) { f.Problem = why; f.Running = false; }
+
+        // Сбой в чужой библиотеке или зависание не поймать, они уносят всю программу. Поэтому пока модуль запускается, его имя лежит в этом файле.
+        // Если файл остался с прошлого раза, программа до конца не запустилась, и один раз она запускается без этого модуля. null: не следить.
+        public string Mark;
+
+        void Marked(ModuleFile f)
+        {
+            if (Mark == null) return;
+            try
+            {
+                if (f == null) { File.Delete(Mark); return; }
+                Directory.CreateDirectory(Path.GetDirectoryName(Mark));
+                File.WriteAllText(Mark, f.File + " " + f.Hash);
+            }
+            catch (IOException e) { Safe.Tell("отметка о запуске", e); }
+            catch (UnauthorizedAccessException e) { Safe.Tell("отметка о запуске", e); }
+        }
+
+        string Stuck()
+        {
+            try { return Mark != null && File.Exists(Mark) ? File.ReadAllText(Mark) : ""; }
+            catch (IOException) { return ""; }
+            catch (UnauthorizedAccessException) { return ""; }
+        }
+
         public void Start(Func<ModuleFile, ModuleHost> host)
         {
+            string stuck = Stuck();
             HashSet<string> ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (ModuleFile f in Files)
             {
                 if (!f.Want || f.Problem != "") continue;
+                if (stuck == f.File + " " + f.Hash)
+                {
+                    Fail(f, "в прошлый раз программа не запустилась на этом модуле, сейчас работает без него");
+                    Log.Write("ОШИБКА", "Модуль " + f.File + ": прошлый запуск программы на нём оборвался, пропускаю до следующего");
+                    continue;
+                }
+                Marked(f);
                 Guard(f, delegate
                 {
                     Module m = Create(f.Bytes);
@@ -301,6 +349,7 @@ namespace BlazeButtons
                 });
                 f.Bytes = null;
             }
+            Marked(null);
         }
 
         // Ошибка модуля не должна закрывать программу. Сбойный модуль до перезапуска больше не вызываем.
@@ -310,8 +359,7 @@ namespace BlazeButtons
             catch (Exception e)
             {
                 if (e is TargetInvocationException && e.InnerException != null) e = e.InnerException;
-                f.Problem = e is MissingMemberException || e is TypeLoadException || e is ReflectionTypeLoadException ? "собран для другой версии программы" : e.Message;
-                f.Running = false;
+                Fail(f, e is MissingMemberException || e is TypeLoadException || e is ReflectionTypeLoadException ? "собран для другой версии программы" : e.Message);
                 Log.Write("ОШИБКА", "Модуль " + f.File + ": " + (e is UserException ? e.Message : e.ToString()));
             }
         }
@@ -403,7 +451,9 @@ namespace BlazeButtons
             try { ModuleStore.Save(folder, settings); }
             catch (Exception e) { Error("настройки не сохранены: " + e.Message); form.Warn("Настройки не сохранены: " + e.Message); }
         }
-        public void AddPage(Glyph icon, Page page) { form.AddPage(icon, page, true); }
+        // Окну принадлежит один поток. Страница из другого потока подвесила бы всю программу.
+        void OnWindow() { if (form.InvokeRequired) throw new UserException("страницы и показатели добавляют в потоке окна, см. host.Ui"); }
+        public void AddPage(Glyph icon, Page page) { OnWindow(); form.AddPage(icon, page, true); }
         public void AddAction(string type, string title, Action run)
         {
             ActionKind k = new ActionKind();
@@ -412,14 +462,14 @@ namespace BlazeButtons
             AddActions(k);
         }
         public void AddActions(ActionKind kind) { ActionBook.Add(kind); }
-        public void AddMetric(string id, string title, string group, string unit, Func<string> value) { form.AddMetric(file.Module.Id.ToLowerInvariant() + "." + id, title, group, unit, value); }
+        public void AddMetric(string id, string title, string group, string unit, Func<string> value) { OnWindow(); form.AddMetric(file.Module.Id.ToLowerInvariant() + "." + id, title, group, unit, value); }
         public IList<ButtonBinding> Buttons { get { return form.Buttons.AsReadOnly(); } }
         public void Assign(ButtonBinding button, string type, string value) { form.Assign(button, type, value); }
         public event Action ButtonsChanged { add { form.ButtonsChanged += value; } remove { form.ButtonsChanged -= value; } }
         public IList<ActionItem> Actions() { return ActionBook.Simple(); }
         public string ActionName(string type, string value) { return ActionBook.Name(type, value); }
         public void Do(string type, string value) { BlazeButtons.Actions.Do(type, value, form.Hub); }
-        public void Intercept(Func<ButtonBinding, bool> take) { BlazeButtons.Actions.Interceptors.Add(take); }
+        public void Intercept(Func<ButtonBinding, bool> take) { if (take == null) throw new ArgumentNullException("take"); BlazeButtons.Actions.Interceptors.Add(take); }
         public void CaptureKeys(Func<int, bool, long, bool> take) { form.Hub.Capture(take); }
         public void ReleaseModifiers() { BlazeButtons.Actions.ReleaseMods(form.Hub); }
         public void Note(string text, Color color) { form.Later(delegate { form.Label.Note(text, color); }); }
@@ -429,7 +479,7 @@ namespace BlazeButtons
         public void RestartAsAdmin(Page open) { form.Restart(true, open.Title); }
         public void Share(object service) { form.Services.Add(service); }
         public IList<string> RunApart(params string[] args) { return OtherProcess.Run(file, args); }
-        public void AddQuick(QuickItem item) { form.Quick.Add(item); }
+        public void AddQuick(QuickItem item) { if (item == null) throw new ArgumentNullException("item"); form.Quick.Add(item); }
         public IList<QuickItem> Quick { get { return form.Quick.AsReadOnly(); } }
         public T Find<T>() where T : class { foreach (object o in form.Services) { T t = o as T; if (t != null) return t; } return null; }
     }

@@ -691,6 +691,7 @@ namespace BlazeButtons
             AutoTests();
             SensorTests();
             ScriptTests();
+            CoreTests();
             ModuleTests();
             ButtonTests();
             RogTests();

@@ -111,12 +111,20 @@ namespace BlazeButtons
             return m;
         }
 
+        const int Longest = 40;   // знаков в значении показателя модуля
+
         // Показатель модуля. После него нужен Repair настроек оверлея, иначе у пресетов не будет этого показателя.
         public static void Add(string id, string title, string g, string u, Func<string> v)
         {
             if (Array.Exists(All, delegate(Metric m) { return m.Id == id; })) throw new UserException("показатель «" + id + "» уже есть");
+            if (v == null) throw new UserException("у показателя «" + id + "» нет значения");
             List<Metric> l = new List<Metric>(All);
-            l.Add(new Metric(id, title, g, u, "0000", false, delegate { return v() ?? "–"; }));
+            // Оверлей рисует все показатели разом, поэтому ошибка или негодный текст одного не должны доходить до рисования.
+            l.Add(new Metric(id, string.IsNullOrEmpty(title) ? id : title, g ?? "", u ?? "", "0000", false, delegate
+            {
+                string s = Safe.Get("показатель " + id, v, null) ?? "–";
+                return s.Length > Longest ? s.Substring(0, Longest) + "…" : s;
+            }));
             All = l.ToArray();
         }
 

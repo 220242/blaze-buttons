@@ -414,6 +414,7 @@ RTSS не запущен, поэтому оверлей выводится ок�
 намечено: выключить	planned: turn off
 намечено: удалить	planned: delete
 удалён, ждёт перезапуска	deleted, waits for a restart
+в прошлый раз программа не запустилась на этом модуле, сейчас работает без него	last time the app failed to start on this module, now it runs without it
 не работает	does not work
 файл изменился, выключен	file changed, turned off
 ждёт перезапуска	waits for a restart
@@ -634,3 +635,13 @@ NPU не найден	NPU not found
 Режимы, вентиляторы, предел заряда, Turbo Boost, подсветка и кнопки ROG. Сделан для G531GT. Античит: модуль обращается к драйверу ASUS и управляет подсветкой, с античитами он не проверялся, а из-за некоторых программ подсветки игроков блокировали	Modes, fans, charge limit, Turbo Boost, lighting and ROG keys. Made for the G531GT. Anti-cheat: the module talks to the ASUS driver and controls the lighting; it has not been tested with anti-cheats, and players have been banned because of some lighting apps
 Режимы, вентиляторы, предел заряда, Turbo Boost, подсветка и кнопки ROG. Сделан для G531GT	Modes, fans, charge limit, Turbo Boost, lighting and ROG keys. Made for the G531GT
 модуль обращается к драйверу ASUS и управляет подсветкой, с античитами он не проверялся, а из-за некоторых программ подсветки игроков блокировали	the module talks to the ASUS driver and controls the lighting; it has not been tested with anti-cheats, and players have been banned because of some lighting apps
+Из-за ошибки не работают модули: 	Modules stopped because of an error: 
+. Всё остальное работает.	. Everything else works.
+Не получилось из-за ошибки: 	Failed because of an error: 
+Ошибка модуля «	Error in the module “
+. Подробности в журнале.	. Details are in the log.
+Создать…	Create…
+страницы и показатели добавляют в потоке окна, см. host.Ui	pages and metrics must be added on the window thread, see host.Ui
+у показателя «	the metric “
+» нет значения	” has no value
+Страница показана не полностью из-за ошибки: 	The page is incomplete because of an error: 

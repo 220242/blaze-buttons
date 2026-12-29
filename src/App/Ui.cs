@@ -446,14 +446,21 @@ namespace BlazeButtons
 
         protected Page(string t, string menu)
         {
-            title = t; Title = menu; BackColor = Ui.Back;
+            title = t ?? menu ?? ""; Title = menu ?? title; BackColor = Ui.Back;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
         }
 
         protected abstract void Arrange(int width, int height);
 
         // До добавления в окно страница ещё собирается, раскладывать рано.
-        protected override void OnLayout(LayoutEventArgs e) { base.OnLayout(e); if (Parent != null && Width > 0 && Height > 0) Arrange(Width, Height); }
+        protected override void OnLayout(LayoutEventArgs e)
+        {
+            base.OnLayout(e);
+            if (Parent == null || Width <= 0 || Height <= 0) return;
+            // Раскладку страницы вызывает окно вместе с раскладкой остальных: ошибка одной не должна их остановить.
+            try { Arrange(Width, Height); }
+            catch (Exception x) { Safe.Tell("страница " + Title, x); Say("Страница показана не полностью из-за ошибки: " + x.Message, Ui.Warn); }
+        }
 
         public string Message { get { return message; } }
         public void Say(string s, Color c) { if (s == message && c == messageColor) return; message = s; messageColor = c; Invalidate(new Rectangle(0, Height - Ui.Px(Foot), Width, Ui.Px(Foot))); }

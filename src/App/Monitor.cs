@@ -126,7 +126,7 @@ namespace BlazeButtons
         }
 
         // Ватты и температуру процессора даёт модуль «Мощность», если он включён.
-        public IPower Power { set { power = value; if (power != null) power.Reading += delegate(PowerReading r) { reading = r; powerAt = DateTime.UtcNow; }; } }
+        public IPower Power { set { power = value; if (power != null && !Safe.Run("мощность", delegate { power.Reading += delegate(PowerReading r) { if (r == null) return; reading = r; powerAt = DateTime.UtcNow; }; })) power = null; } }
 
         public bool OverlayOn { get { return On; } set { On = value; } }
         public int Pid { get { return pid; } }
@@ -142,6 +142,7 @@ namespace BlazeButtons
         Sample ISensors.Now { get { return Now; } }
         void ISensors.Need(object who, params string[] ids)
         {
+            lock (asked)
             if (ids == null || ids.Length == 0) asked.Remove(who);
             else { if (!asked.ContainsKey(who)) nextDraw = DateTime.MinValue; asked[who] = ids; }
         }
@@ -150,12 +151,12 @@ namespace BlazeButtons
         bool Wanted(bool data, params string[] ids)
         {
             if (data && settings.Shows(ids)) return true;
-            foreach (string[] l in asked.Values) foreach (string id in l) if (Array.IndexOf(ids, id) >= 0) return true;
+            lock (asked) foreach (string[] l in asked.Values) foreach (string id in l) if (Array.IndexOf(ids, id) >= 0) return true;
             return false;
         }
 
         public void AddNote(Func<GameNote> note) { notes.Add(note); }
-        public void Flash(string text, Color c, int seconds) { flash = text; flashColor = c; flashUntil = DateTime.UtcNow.AddSeconds(seconds); nextDraw = DateTime.MinValue; }
+        public void Flash(string text, Color c, int seconds) { flash = text ?? ""; flashColor = c; flashUntil = DateTime.UtcNow.AddSeconds(seconds); nextDraw = DateTime.MinValue; }
 
         GameNote Note()
         {
@@ -166,6 +167,7 @@ namespace BlazeButtons
                 try { n = f(); }
                 catch (Exception e) { notes.Remove(f); Log.Write("ОШИБКА", "Подпись модуля: " + e); }
                 if (n == null) continue;
+                n.Text = n.Text ?? ""; n.Latin = n.Latin ?? "";
                 if (n.Force) return n;
                 if (first == null) first = n;
             }
@@ -175,7 +177,7 @@ namespace BlazeButtons
         public bool On
         {
             get { return settings.On; }
-            set { if (settings.On == value) return; settings.On = value; Log.Write("FPS", "Оверлей данных " + (value ? "включён" : "выключен")); retry = DateTime.MinValue; save(); Changed(); }
+            set { if (settings.On == value) return; settings.On = value; Log.Write("FPS", "Оверлей данных " + (value ? "включён" : "выключен")); retry = DateTime.MinValue; save(); Safe.Raise("смена оверлея", Changed); }
         }
 
         // Назначенная кнопка: показать, следующий пресет, убрать.
@@ -185,7 +187,7 @@ namespace BlazeButtons
             Log.Write("FPS", settings.On ? "Оверлей данных: пресет " + (settings.Current + 1) + ", " + settings.Name : "Оверлей данных выключен");
             retry = nextDraw = DateTime.MinValue;
             saveAt = DateTime.UtcNow.AddMilliseconds(700);
-            Changed();
+            Safe.Raise("смена оверлея", Changed);
         }
 
         // Ползунок меняет настройку много раз подряд, файл пишем один раз.
@@ -198,7 +200,11 @@ namespace BlazeButtons
             if (now >= saveAt) { saveAt = DateTime.MaxValue; save(); }
             bool need = settings.On || needs.Count > 0;
             bool shown = settings.On || Watched, data = shown || asked.Count > 0;
-            if (power != null) power.Watch(this, Wanted(shown, "cputemp", "cpuw", "limit"));
+            if (power != null)
+            {
+                bool watts = Wanted(shown, "cputemp", "cpuw", "limit");
+                if (!Safe.Run("мощность", delegate { power.Watch(this, watts); })) power = null;   // оверлей работает и без неё
+            }
             sensors.Voltage = Watched || Wanted(true, "batv");
             if (need && meter == null && now >= retry) Open(now);
             else if (!need && meter != null) { meter.Dispose(); meter = null; Log.Write("FPS", "Счётчик кадров остановлен"); }
@@ -276,7 +282,7 @@ namespace BlazeButtons
                 if (complaint != e.Message) Log.Write("ОШИБКА", "FPS: " + (e is UserException ? e.Message : e.ToString()));
                 complaint = e.Message;
                 Say(e.Message, Ui.Warn);
-                Failed(e.Message);
+                Safe.Raise("сбой счётчика кадров", Failed, e.Message);
             }
         }
 

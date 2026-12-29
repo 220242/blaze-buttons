@@ -15,7 +15,7 @@ import sys
 RUSSIAN = re.compile("[А-Яа-яЁё]")
 ESCAPES = {"n": "\n", "r": "\r", "t": "\t", "0": "\0"}
 # Журнал не переводится: его читают, когда разбираются с ошибкой.
-LOG = re.compile(r"(?:\bLog\.Write|\b[Hh]ost\.Log|\bHost\.Error|\bhost\.Error|\bh\.Error|\blog|\bcomplain)\s*\(")
+LOG = re.compile(r"(?:\bLog\.Write|\bSafe\.\w+(?:<[^>]*>+)?|\b[Hh]ost\.Log|\bHost\.Error|\bhost\.Error|\bh\.Error|\blog|\bcomplain)\s*\(")
 STRING = re.compile(r'"((?:[^"\\]|\\.)*)"')
 CHAR = re.compile(r"'(\\.[^']*|[^\\])'")
 
