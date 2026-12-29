@@ -401,6 +401,12 @@ namespace BlazeButtons
         readonly Monitoring monitor;
         readonly Action save;
         DateTime next;
+        public Needs Needs;                               // null: о модулях ничего не известно
+        public Action<string> OpenPage = delegate { };
+        readonly Card lack = new Card();                  // чего не хватает выбранному пресету
+        readonly Caption lackText = new Caption("", 15, false, Ui.Warn, true);
+        readonly Btn lackOpen;
+        Need need;
 
         public MonitorPage(MonitorSettings s, Monitoring m, Action saveSettings) : base("Оверлей данных", "Оверлей")
         {
@@ -413,7 +419,9 @@ namespace BlazeButtons
             box.Tapped += Tap;
             m.Say = Say;
             top.Controls.Add(show);
-            Controls.AddRange(new Control[] { top, box });
+            lackOpen = new Btn("", Look.Normal, delegate { if (need != null && need.Page != null) OpenPage(need.Page); });
+            lack.Controls.Add(lackText); lack.Controls.Add(lackOpen); lack.Visible = false;
+            Controls.AddRange(new Control[] { top, lack, box });
             Tip();
         }
 
@@ -427,7 +435,19 @@ namespace BlazeButtons
             if (part == 2) Edit();
         }
 
-        void Saved() { save(); monitor.SaveSoon(); box.Fit(); Tip(); }
+        void Saved() { save(); monitor.SaveSoon(); Lacks(); box.Fit(); Tip(); }
+
+        // Каких данных не будет и куда за ними идти.
+        void Lacks()
+        {
+            Need n = Needs == null ? null : Needs.Of(settings, monitor.Now);
+            string was = need == null ? "" : need.Text + need.Page, now = n == null ? "" : n.Text + n.Page;
+            if (was == now) return;
+            need = n;
+            lackText.Text = n == null ? "" : n.Text;
+            lackOpen.Text = n == null || n.Page == null ? "" : "Открыть «" + n.Page + "»";
+            PerformLayout();
+        }
 
         // Узнать DirectX или Vulkan можно, только открыв процесс игры на чтение, как это делают и читы.
         void Tip()
@@ -448,7 +468,7 @@ namespace BlazeButtons
             Saved(); Edit();
         }
 
-        public OverlayEditor Editor() { return new OverlayEditor(settings, delegate { return monitor.Now; }, monitor.SaveSoon); }
+        public OverlayEditor Editor() { return new OverlayEditor(settings, delegate { return monitor.Now; }, monitor.SaveSoon, Needs); }
 
         void Edit()
         {
@@ -459,8 +479,10 @@ namespace BlazeButtons
         }
 
         // Без игры и прав администратора части данных нет. Для образца подставляем правдоподобные.
-        public static Sample Example(Sample now)
+        // Чего не будет без модуля, остаётся прочерком: иначе образец обещал бы лишнее.
+        public static Sample Example(Sample now, Needs needs)
         {
+            Predicate<string> no = delegate(string id) { return needs != null && needs.Of(id, now) != null; };
             Sample s = now.Copy();
             if (!(s.Fps > 0))
             {
@@ -470,11 +492,11 @@ namespace BlazeButtons
             if (s.Api == null) s.Api = "DX12";
             if (double.IsNaN(s.Low)) s.Low = s.Fps * 0.8;
             if (s.Frames == null) s.Frames = new double[] { 16, 17, 16, 18, 16 };
-            if (double.IsNaN(s.CpuTemp)) s.CpuTemp = 68;
-            if (double.IsNaN(s.CpuW)) s.CpuW = 20;
-            if (double.IsNaN(s.LimitW)) s.LimitW = 20;
+            if (double.IsNaN(s.CpuTemp) && !no("cputemp")) s.CpuTemp = 68;
+            if (double.IsNaN(s.CpuW) && !no("cpuw")) s.CpuW = 20;
+            if (double.IsNaN(s.LimitW) && !no("limit")) s.LimitW = 20;
             if (double.IsNaN(s.Minutes)) s.Minutes = -95;
-            if (s.ConsoleMode < 0) { s.ConsoleMode = 1; s.ConsoleName = "Сбалансированный"; }
+            if (s.ConsoleMode < 0 && !no("conmode")) { s.ConsoleMode = 1; s.ConsoleName = "Сбалансированный"; }
             return s;
         }
 
@@ -482,7 +504,8 @@ namespace BlazeButtons
         {
             if (DateTime.UtcNow < next) return;
             next = DateTime.UtcNow.AddSeconds(1);
-            view.Now = Example(monitor.Now);
+            view.Now = Example(monitor.Now, Needs);
+            Lacks();
             view.Invalidate();
         }
 
@@ -491,6 +514,17 @@ namespace BlazeButtons
             int y = Ui.Px(Top0), h = Ui.Px(70), m = Ui.Px(20);
             Put(top, 0, y, width, h); Put(show, m, Ui.Px(6), width - 2 * m, h - Ui.Px(12));
             y += h + Ui.Px(Gap);
+            lack.Visible = need != null;
+            if (need != null)
+            {
+                lackOpen.Visible = need.Page != null;
+                int b = need.Page == null ? 0 : lackOpen.Wide + m, w = width - 2 * m - b, lh = Math.Max(lackText.Need(w), need.Page == null ? 0 : Ui.Px(44)) + Ui.Px(24);
+                Put(lack, 0, y, width, lh);
+                int th = lackText.Need(w);
+                Put(lackText, m, (lh - th) / 2, w, th);
+                if (need.Page != null) Put(lackOpen, width - m - lackOpen.Wide, (lh - Ui.Px(44)) / 2, lackOpen.Wide, Ui.Px(44));
+                y += lh + Ui.Px(Gap);
+            }
             Put(box, 0, y, width, height - y - Ui.Px(Foot));
         }
     }

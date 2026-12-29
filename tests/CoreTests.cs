@@ -98,6 +98,72 @@ namespace BlazeButtons
             Check(Config.Load(path, out problem).Monitor.Presets.Count == s.Presets.Count && problem == null, when + ": настройки сохраняются");
         }
 
+        // Подсказка у данных, которых без модуля нет.
+        static void NeedTests(MainForm form)
+        {
+            MonitorPage page = Field<MonitorPage>(form, "data");
+            ModuleLoader loader = Field<ModuleLoader>(form, "loader");
+            MonitorSettings s = Field<Config>(form, "config").Monitor;
+            Needs needs = page.Needs;
+            Sample none = new Sample();
+            string machine = Machine.Name;
+            string to = Environment.GetEnvironmentVariable("BLAZE_SHOTS");
+            Action<string> shot = delegate(string name)
+            {
+                form.ShowPage("Оверлей"); page.Tick(); typeof(MonitorPage).GetField("next", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(page, DateTime.MinValue); page.Tick(); Spin(3);
+                if (string.IsNullOrEmpty(to)) return;
+                using (Bitmap b = new Bitmap(form.Width, form.Height)) { Snap(form, b, 0, 0); b.Save(Path.Combine(to, name + ".png")); }
+                using (OverlayEditor e = page.Editor())
+                {
+                    Field<Canvas>(e, "canvas").Selected = s.Item("cputemp");
+                    e.Show(); Spin(5);
+                    typeof(OverlayEditor).GetMethod("Fill", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(e, null);
+                    using (Bitmap b = new Bitmap(e.Width, e.Height)) { Snap(e, b, 0, 0); b.Save(Path.Combine(to, name + "-editor.png")); }
+                    e.Hide();
+                }
+            };
+            try
+            {
+                Machine.Name = "Acer Nitro Blaze 7 GN771";
+                Check(needs.Of("cpuload", none) == null && needs.Of("clock", none) == null && needs.Of("fps", none) == null, "обычным показателям модуль не нужен");
+                foreach (string id in new string[] { "cputemp", "cpuw", "limit" }) { Need n = needs.Of(id, none); Check(n != null && n.Text == "Нужен модуль «Мощность», он не установлен" && n.Page == "Модули", "подсказка: " + id); }
+                Check(needs.Of("conmode", none).Text.Contains("«Кнопки»") && needs.Of("battery.target", none).Text.Contains("«Батарея»"), "режим и показатель удалённого модуля");
+                Machine.Name = "ASUSTeK COMPUTER INC. ROG Strix G531GT_G531GT";
+                Check(needs.Of("conmode", none).Text.Contains("«ROG Strix»") && needs.Of("cputemp", none).Text.Contains("рассчитан на Acer"), "на другом устройстве: " + needs.Of("cputemp", none).Text);
+                Machine.Name = "Acer Nitro Blaze 7 GN771";
+
+                foreach (MonitorItem i in s.Items) i.On = i.Id == "cpuload" || i.Id == "ram";
+                Check(needs.Of(s, none) == null, "без таких показателей подсказки нет");
+                shot("need-none");
+                Check(!Field<Card>(page, "lack").Visible, "полоса с подсказкой скрыта");
+                foreach (string id in new string[] { "cputemp", "cpuw", "conmode" }) s.Item(id).On = true;
+                Need all = needs.Of(s, none);
+                Check(all.Text.Split('\n').Length == 2 && all.Text.Contains("Температура ЦП, Мощность ЦП вместе с ГПУ. Нужен модуль «Мощность»"), "одна подсказка на пресет: " + all.Text);
+                shot("need");
+                Card lack = Field<Card>(page, "lack"); Btn open = Field<Btn>(page, "lackOpen");
+                Check(lack.Visible && lack.Bottom <= Field<ScrollBox>(page, "box").Top && open.Right <= lack.Width && Field<Caption>(page, "lackText").Right <= open.Left, "полоса с подсказкой видна");
+                open.Press(); Spin(2); Check(form.Opened == "Модули", "кнопка ведёт на страницу «Модули»");
+                Check(double.IsNaN(MonitorPage.Example(none, needs).CpuTemp) && MonitorPage.Example(none, null).CpuTemp > 0, "образец не выдумывает то, чего не будет");
+
+                ModuleFile f = new ModuleFile { File = "Power.dll", Name = "Мощность" };
+                loader.Files.Add(f);
+                Check(needs.Of("limit", none).Text.EndsWith("сейчас он выключен"), "модуль выключен");
+                f.Want = true; Check(needs.Of("limit", none).Text.Contains("после перезапуска"), "модуль ждёт перезапуска");
+                f.Problem = "x"; Check(needs.Of("limit", none).Text.Contains("из-за ошибки"), "модуль сломан");
+                f.Problem = ""; f.Running = true;
+                Func<string> real = needs.Power;
+                needs.Power = delegate { return "Мощность: нужны права администратора"; };
+                Check(needs.Of("limit", none).Text.Contains("права администратора") && needs.Of("limit", none).Page == "Мощность", "модулю чего-то не хватает");
+                needs.Power = delegate { throw new InvalidOperationException(); };
+                Check(needs.Of("limit", none).Text.Contains("не передал данные"), "сбой модуля не ломает подсказку");
+                needs.Power = real;
+                Sample got = new Sample(); got.LimitW = 25; Check(needs.Of("limit", got) == null, "данные есть, подсказки нет");
+                loader.Files.Remove(f);
+                Lang.Set(true); try { Check(!Lang.Russian(Ui.T(needs.Of(s, none).Text)), "подсказка по-английски: " + Ui.T(needs.Of(s, none).Text)); } finally { Lang.Set(false); }
+            }
+            finally { Machine.Name = machine; }
+        }
+
         static void CoreTests()
         {
             Metric[] metrics = Metric.All;
@@ -130,6 +196,8 @@ namespace BlazeButtons
                 form.Show(); Spin(5);
                 Check(form.Titles == "Оверлей|Устройство|Настройки|Модули" && form.Failed == "", "программа без модулей: " + form.Titles + " " + form.Failed);
                 BaseWorks(form, "без модулей");
+
+                NeedTests(form);
 
                 // Показатель появился позже настроек и без Repair: запись для него заводится сама.
                 Metric.Add("late.x", "Поздний", "ТЕСТ", "", delegate { return "1"; });

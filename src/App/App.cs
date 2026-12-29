@@ -90,6 +90,9 @@ namespace BlazeButtons
             loader = new ModuleLoader(Path.Combine(dir, "modules"), config.Modules);
             loader.Skipped = config.Skipped;
             if (!check) loader.Mark = Path.Combine(Path.Combine(dir, "data"), "module-start.txt");
+            data.Needs = new Needs(loader);
+            data.Needs.Power = delegate { foreach (object o in Services) if (o is IPower) return ((IPower)o).Problem(); return null; };
+            data.OpenPage = ShowPage;
             modules = new ModulesPage(loader, config.Sources, Save, delegate { Restart(false, "Модули"); }, delegate { return live && !check && config.Updates != 2; });
             AddPage(Glyph.Screen, data, false);
             AddPage(Glyph.Device, device, false);

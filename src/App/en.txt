@@ -645,3 +645,15 @@ NPU не найден	NPU not found
 у показателя «	the metric “
 » нет значения	” has no value
 Страница показана не полностью из-за ошибки: 	The page is incomplete because of an error: 
+Открыть «	Open “
+Модуль 	The module 
+ остановлен из-за ошибки	 stopped because of an error
+ заработает после перезапуска программы	 will work after the app restarts
+Нужен модуль 	Needs the module 
+, сейчас он выключен	, it is off now
+, он не установлен	, it is not installed
+. Он рассчитан на 	. It is made for 
+ и здесь может не работать	 and may not work here
+Режим станет известен, когда его переключат	The mode will be known once it is switched
+» пока не передал данные, причина может быть на его странице	” has not sent any data yet, the reason may be on its page
+ Жёлтая точка: показателю нужен модуль.	 Yellow dot: the metric needs a module.

@@ -14,6 +14,8 @@ namespace BlazeButtons
         public Font Face;
         public Color Swatch = Color.Empty;
         public char Arrow;   // l, r, u, d
+        bool lacks;
+        public bool Lacks { get { return lacks; } set { if (lacks != value) { lacks = value; Invalidate(); } } }   // точка в углу: данных не будет, пока нет модуля
         public bool On { get { return on; } set { if (on != value) { on = value; Invalidate(); } } }
         public Chip(string text, Action click) { Text = text; Click += delegate { click(); }; }
 
@@ -23,6 +25,7 @@ namespace BlazeButtons
         {
             Ui.Fill(g, ClientRectangle, 11, on ? Ui.Accent : Down ? Ui.Pressed : Ui.Raised, Color.Empty);
             Color c = !Enabled ? Ui.Faint : on ? Color.White : Ui.Text;
+            if (lacks) { int q = Ui.Px(8); using (SolidBrush b = new SolidBrush(Ui.Warn)) g.FillEllipse(b, Width - q - Ui.Px(5), Ui.Px(5), q, q); }
             if (Arrow != 0)
             {
                 float x = Width / 2f, y = Height / 2f, a = Ui.Px(6);
@@ -305,11 +308,12 @@ namespace BlazeButtons
         readonly List<MonitorPreset> past = new List<MonitorPreset>();
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         bool filling;
+        readonly Needs needs;
         public bool Delete;   // закрыли кнопкой «Удалить пресет»
 
-        public OverlayEditor(MonitorSettings settings, Func<Sample> sample, Action saveSettings)
+        public OverlayEditor(MonitorSettings settings, Func<Sample> sample, Action saveSettings, Needs modules)
         {
-            s = settings; read = sample; save = saveSettings;
+            needs = modules; s = settings; read = sample; save = saveSettings;
             FormBorderStyle = FormBorderStyle.None; ShowInTaskbar = false; AutoScaleMode = AutoScaleMode.None; KeyPreview = true;
             BackColor = Ui.Card; StartPosition = FormStartPosition.Manual;
             Bounds = Screen.PrimaryScreen.Bounds;
@@ -355,7 +359,7 @@ namespace BlazeButtons
                 string id = m.Id, name;
                 Chip c = new Chip(Brief.TryGetValue(id, out name) ? name : m.Title, delegate { });
                 c.Click += delegate { Do(delegate { MonitorItem i = s.Item(id); s.Toggle(i); canvas.Selected = i.On ? i : null; }); };
-                refresh.Add(delegate { c.On = s.Item(id).On; });
+                refresh.Add(delegate { c.On = s.Item(id).On; c.Lacks = Lack(id) != null; });
                 chips.Add(c);
             }
             b.Add(null, 36, 6, chips.ToArray());
@@ -485,7 +489,7 @@ namespace BlazeButtons
 
         void Changed() { save(); Fill(); Fresh(); }
 
-        void Fresh() { canvas.Now = MonitorPage.Example(read()); canvas.Lay(); Hint(); }
+        void Fresh() { canvas.Now = MonitorPage.Example(read(), needs); canvas.Lay(); Hint(); }
 
         void Fill()
         {
@@ -501,10 +505,14 @@ namespace BlazeButtons
             canvas.Invalidate();
         }
 
+        Need Lack(string id) { return needs == null ? null : needs.Of(id, read()); }
+
         void Hint()
         {
             int p = canvas.Percent;
-            hint.Text = canvas.Selected != null ? Title(canvas.Selected) + (canvas.Selected.Id == "api" ? ". Античит: читает список библиотек игры" : "") : "Коснитесь показателя, чтобы выбрать, или тащите его пальцем: в другую строку, между строк или в другое место экрана. Вниз, на панель, значит убрать."
+            Need lack = canvas.Selected == null ? null : Lack(canvas.Selected.Id);
+            hint.Text = lack != null ? Title(canvas.Selected) + "\n" + lack.Text + "." : canvas.Selected != null ? Title(canvas.Selected) + (canvas.Selected.Id == "api" ? ". Античит: читает список библиотек игры" : "") : "Коснитесь показателя, чтобы выбрать, или тащите его пальцем: в другую строку, между строк или в другое место экрана. Вниз, на панель, значит убрать."
+                + (canvas.Selected == null && tabs.Current == 0 && Array.Exists(Metric.All, delegate(Metric m) { return Lack(m.Id) != null; }) ? " Жёлтая точка: показателю нужен модуль." : "")
                 + (p < s.Size ? " Чтобы поместиться, оверлей уменьшен до " + p + "%." : "");
         }
 
@@ -513,8 +521,9 @@ namespace BlazeButtons
         {
             int m = Ui.Px(24);
             bool picked = canvas.Selected != null;
-            hint.SetBounds(m, Ui.Px(picked ? 23 : 12), (picked ? tools[0].Left : panel.Width - m) - m, Ui.Px(picked ? 34 : 44));
-            hint.Color = picked ? Ui.Text : Ui.Dim;
+            bool two = picked && Lack(canvas.Selected.Id) != null;   // название и чего не хватает
+            hint.SetBounds(m, Ui.Px(two ? 4 : picked ? 23 : 12), (picked ? tools[0].Left : panel.Width - m) - m, Ui.Px(two ? 58 : picked ? 34 : 44));
+            hint.Color = two ? Ui.Warn : picked ? Ui.Text : Ui.Dim;
         }
 
         protected override void OnLayout(LayoutEventArgs e)
