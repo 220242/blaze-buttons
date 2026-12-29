@@ -95,6 +95,13 @@ namespace BlazeButtons
             MainForm form = new MainForm(home, false, false, false);
             form.Show(); Application.DoEvents();
             Check(form.Titles == "Оверлей|Устройство|Настройки|Модули|Кнопки|Макросы|Замеры|Мощность|Автомощность|AMD|Батарея|Меню|Режимы|ROG Strix|Виджеты", "страницы: " + form.Titles);
+            // Кнопка нужна, только пока прав нет, и её надпись помещается на обоих языках.
+            Check((form.Elevate == null) == form.Admin, "кнопка запуска от администратора");
+            if (form.Elevate != null)
+            {
+                Check(form.Elevate.Bottom < form.Elevate.Parent.Height, "кнопка запуска видна");
+                foreach (bool english in new bool[] { true, false }) { Lang.Set(english); Check(form.Elevate.Wide <= form.Elevate.Width + Ui.Px(24), "надпись помещается: " + form.Elevate.Wide + " из " + form.Elevate.Width); }
+            }
             Check(form.Failed.IndexOf("Junk.dll") >= 0 && form.Failed.IndexOf("Broken") < 0 && form.Failed.IndexOf("Macros") < 0 && form.Failed.Split('|').Length == 1, "сбоит только испорченный файл: " + form.Failed);
             foreach (string type in new string[] { "monitor", "bench", "preset", "auto", "menu", "broken" }) Check(ActionBook.Program().Exists(delegate(ActionItem i) { return i.Type == type; }), "действие " + type);
             Check(ActionBook.Name("preset", "") == "Следующий пресет мощности" && ActionBook.Name("macro", js.Serialize(0)) == "Уже удалено" && ActionBook.Name("нет", "") == "Нужен выключенный модуль", "названия действий");

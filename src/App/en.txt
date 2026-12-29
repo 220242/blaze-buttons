@@ -42,6 +42,7 @@
 Устройство	Device
 Модули	Modules
 версия 	version 
+Запуск от админа	Run as admin
 \nот администратора	\nas administrator
 Из модулей	From modules
 чтобы изменить, запустите программу от администратора	to change this, run the app as administrator
