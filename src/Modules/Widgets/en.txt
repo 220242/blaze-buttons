@@ -1,0 +1,78 @@
+Время	Time
+виджет не нарисован, код 	the widget was not drawn, code 
+Перетащите виджеты. У краёв и рядом друг с другом они выравниваются.	Drag the widgets. They align at the edges and next to each other.
+Готово	Done
+виджет «	widget “
+Секунды	Seconds
+День недели	Day of the week
+Дата	Date
+свободно из 	free of 
+Читаю диски…	Reading the drives…
+Ничего не выбрано	Nothing selected
+ ТБ	 TB
+ ГБ	 GB
+ ч 	 h 
+ мин	 min
+Осталось 	Left: 
+До полной 	Until full: 
+Даты на языке ru-RU	Dates in en-US
+Белый	White
+Серый	Gray
+Голубой	Light blue
+Зелёный	Green
+Салатовый	Lime
+Жёлтый	Yellow
+Красный	Red
+Фиолетовый	Purple
+Чёрный, для светлых обоев	Black, for light wallpapers
+Эффективность	Efficiency
+Сбалансированный	Balanced
+Производительность	Performance
+Виджеты	Widgets
+Показатели датчиков, графики, планы электропитания, часы, диски и кнопки программы на рабочем столе	Sensor readings, graphs, power plans, a clock, drives and app buttons on the desktop
+Показатели	Readings
+Планы электропитания	Power plans
+Режим питания Windows	Windows power mode
+Часы	Clock
+Диски	Drives
+Кнопки программы	App buttons
+Виджеты: показать или убрать	Widgets: show or hide
+План питания: 	Power plan: 
+План питания	Power plan
+План электропитания	Power plan name
+ПИТАНИЕ	POWER
+Не получилось: 	Did not work: 
+поверх окон	on top of windows
+на рабочем столе	on the desktop
+Включён	On
+Выключен	Off
+Изменить	Edit
++  Новый виджет	+  New widget
+Показывать виджеты	Show widgets
+они лежат на рабочем столе, под окнами	they sit on the desktop, under the windows
+Виджеты рабочего стола	Desktop widgets
+Расставить	Arrange
+«Расставить» свернёт программу: перетащите виджеты и нажмите «Готово».	“Arrange” minimizes the app: drag the widgets and press “Done”.
+Новый виджет	New widget
+Крупно, только числа	Large, numbers only
+С названиями	With names
+С графиками	With graphs
+Поверх окон	On top of windows
+кроме игр и видео на весь экран	except full-screen games and video
+Что показывать, по порядку касаний	What to show, in the order you tap
+Удалить	Delete
+Удалить виджет «	Delete the widget “
+Оставить	Keep
+Размер	Size
+Фон	Background
+Заголовок, можно оставить пустым	Title, may be left empty
+Цвет текста	Text color
+Вид показателей	How to show the readings
+Нажатие на виджете выполняет действие, как кнопка консоли.	Tapping it on the widget runs the action, like a console button.
+Windows применяет этот режим, только когда включён план «Сбалансированный».	Windows applies this mode only while the “Balanced” plan is on.
+Без заголовка	No title
+Заголовок: 	Title: 
+Цвет: 	Color: 
+Вид: 	View: 
+Сейчас недоступно	Unavailable now
+Первая версия.	First version.

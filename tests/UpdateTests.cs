@@ -106,7 +106,7 @@ namespace BlazeButtons
 
             // Свои модули по одному
             List<CatalogItem> own = ModuleLoader.OwnItems();
-            Check(own.Count == 10 && own[0].file == "Buttons.dll" && own[8].file == "Modes.dll" && own[0].device == "Acer Nitro Blaze 7" && own[1].device == "" && own.TrueForAll(delegate(CatalogItem i) { return i.name != "" && i.about != "" && Updates.Trusted(i.url) && i.url.EndsWith("/modules/" + i.file.Replace(".dll", "") + "/" + i.version + "/" + i.file); }), "список своих модулей");
+            Check(own.Count == 11 && own[0].file == "Buttons.dll" && own[8].file == "Modes.dll" && own[0].device == "Acer Nitro Blaze 7" && own[1].device == "" && own.TrueForAll(delegate(CatalogItem i) { return i.name != "" && i.about != "" && Updates.Trusted(i.url) && i.url.EndsWith("/modules/" + i.file.Replace(".dll", "") + "/" + i.version + "/" + i.file); }), "список своих модулей");
             string bare = Path.Combine(home, "bare");
             choices = new List<ModuleChoice>();
             l = new ModuleLoader(bare, choices);

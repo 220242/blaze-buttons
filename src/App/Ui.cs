@@ -350,7 +350,7 @@ namespace BlazeButtons
         }
     }
 
-    public enum Glyph { Power, Game, Chart, Buttons, Screen, Modes, Device, Settings, Modules, Macro, Menu, Card }
+    public enum Glyph { Power, Game, Chart, Buttons, Screen, Modes, Device, Settings, Modules, Macro, Menu, Card, Widgets }
 
     public class NavItem : Widget
     {
@@ -406,6 +406,11 @@ namespace BlazeButtons
             {
                 using (GraphicsPath r = Ui.Round(new RectangleF(3, 5, 20, 12), 2.5f)) g.DrawPath(p, r);
                 g.DrawEllipse(p, 11.5f, 8, 6, 6); g.DrawLine(p, 3, 3, 3, 21); g.DrawLine(p, 7, 17, 7, 20.5f); g.DrawLine(p, 7, 20.5f, 13, 20.5f); g.DrawLine(p, 13, 20.5f, 13, 17);
+            }
+            else if (icon == Glyph.Widgets)
+            {
+                using (GraphicsPath r = Ui.Round(new RectangleF(2, 3, 20, 14), 3)) g.DrawPath(p, r);
+                g.DrawRectangle(p, 13.5f, 6.5f, 5, 5); g.DrawLine(p, 6, 8, 9, 8); g.DrawLine(p, 8, 21, 16, 21);
             }
             else if (icon == Glyph.Modes) for (int i = 0; i < 3; i++) g.DrawLine(p, 5 + 7 * i, 20, 5 + 7 * i, 15 - 5 * i);
             else if (icon == Glyph.Device)

@@ -25,6 +25,7 @@ A performance overlay for games plus a set of modules for Windows 11: macros, FP
 | Auto power | any, needs the Power module | keeps the chosen FPS with the fewest watts |
 | Battery | any with a battery | charge curve with history, wear, drain per game and in sleep, time to a chosen percent, weak charger warning |
 | AMD | any with Radeon graphics | FPS limit, AFMF frame generation, Chill, Anti-Lag, sharpening, Vari-Bright |
+| Widgets | any | on the desktop: readings with graphs, power plans, Windows power mode, clock, free disk space, app buttons |
 | Quick menu | any | power, brightness, volume, refresh rate and module switches over the game, by touch or gamepad |
 | Modes | any, if the button module reports the mode | a label when the performance mode changes |
 | Buttons | Acer Nitro Blaze 7 | your own actions on Game Space, Three dots, Keyboard and Mode, holds and a combination |

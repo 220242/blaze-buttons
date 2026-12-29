@@ -385,7 +385,7 @@ namespace BlazeButtons
         readonly string folder;
         public ModuleHost(MainForm f, ModuleFile m, string home) { form = f; file = m; folder = Path.Combine(Path.Combine(home, "data"), m.Module.Id.ToLowerInvariant()); }
 
-        public const int Version = 5;   // 2: IInput, пометка устройства; 3: Glyph.Menu; 4: Apart, AddQuick, Glyph.Card; 5: Ui.T, en.txt
+        public const int Version = 6;   // 2: IInput, пометка устройства; 3: Glyph.Menu; 4: Apart, AddQuick, Glyph.Card; 5: Ui.T, en.txt; 6: ISensors, Glyph.Widgets
         public int Api { get { return Version; } }
         public string Home { get { return form.Home; } }
         public string Folder { get { Directory.CreateDirectory(folder); return folder; } }
